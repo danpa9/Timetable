@@ -1,0 +1,122 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#203b3b">
+    <title>시간표 작업실</title>
+    <link rel="stylesheet" href="assets/timetable.css">
+    <script src="assets/timetable.js" defer></script>
+</head>
+<body>
+    <header class="app-header">
+        <a class="brand" href="./" aria-label="시간표 작업실 홈">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="brand-name">시간표 작업실</span>
+        </a>
+        <span class="department">대전대학교 <span>컴퓨터공학과</span></span>
+        <div class="header-actions">
+            <span id="student-summary" class="student-summary"></span>
+            <span id="completed-summary" class="completed-summary" hidden></span>
+            <a href="admin.jsp" class="text-button admin-link" id="admin-link" hidden>개설강좌 관리</a>
+            <button class="button secondary upload-button" id="open-completed" type="button" disabled>
+                <span class="document-icon" aria-hidden="true"></span>이수상황표 등록
+            </button>
+            <button class="text-button logout-button" id="logout" type="button" disabled>로그아웃</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <section class="filters" aria-label="강좌 검색 및 필터">
+            <label class="search-field">
+                <span class="search-icon" aria-hidden="true"></span>
+                <input id="search" type="search" placeholder="과목명, 학수번호, 교수 검색" aria-label="과목명, 학수번호, 교수 검색" autocomplete="off">
+            </label>
+            <label class="filter-field"><span>이수구분</span><select id="category-filter"><option value="">전체</option><option value="전공필수">전공필수</option><option value="전공선택">전공선택</option></select></label>
+            <label class="filter-field"><span>학년</span><select id="year-filter"><option value="">전체</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option></select></label>
+            <label class="filter-field"><span>요일</span><select id="day-filter"><option value="">전체</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option><option value="7">일요일</option></select></label>
+            <label class="filter-field"><span>학점</span><select id="credit-filter"><option value="">전체</option><option value="0">0학점</option><option value="1">1학점</option><option value="2">2학점</option><option value="3">3학점</option></select></label>
+            <div class="filter-end">
+                <label class="toggle-label"><input id="hide-completed" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
+                <button class="text-button" id="reset-filters" type="button">초기화</button>
+            </div>
+        </section>
+
+        <div class="workspace">
+            <section class="catalog-panel panel" aria-labelledby="catalog-title">
+                <div class="panel-heading catalog-heading">
+                    <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
+                    <span class="subtle" id="catalog-source">개설강좌 리스트</span>
+                </div>
+                <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
+                    <table class="course-table">
+                        <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
+                        <colgroup><col class="col-course"><col class="col-section"><col class="col-category"><col class="col-professor"><col class="col-credits"><col class="col-schedule"><col class="col-action"></colgroup>
+                        <thead><tr>
+                            <th scope="col"><button id="sort-name" type="button" class="sort-button">과목명 <span aria-hidden="true">↕</span></button></th>
+                            <th scope="col">분반</th><th scope="col">구분 · 학년</th><th scope="col">교수</th><th scope="col" class="center">학점</th><th scope="col">수업 시간</th><th scope="col"><span class="sr-only">선택</span></th>
+                        </tr></thead>
+                        <tbody id="course-rows"></tbody>
+                    </table>
+                    <div class="list-message" id="list-message" role="status">강좌를 불러오는 중입니다.</div>
+                </div>
+                <div class="catalog-footer"><span id="catalog-result" class="subtle"></span><span class="subtle">강좌를 선택해 시간표에 추가하세요</span></div>
+            </section>
+
+            <section class="schedule-panel panel" aria-labelledby="schedule-title">
+                <div class="panel-heading schedule-heading">
+                    <div><h2 id="schedule-title">내 시간표</h2><span class="subtle" id="selected-course-count">0개 과목</span></div>
+                    <div class="credit-total"><strong id="total-credits">0</strong><span>학점</span></div>
+                </div>
+                <div class="timetable-toolbar">
+                    <div class="timetable-tabs" id="timetable-tabs" role="tablist" aria-label="저장한 시간표"></div>
+                    <button class="new-table-button" id="new-timetable" type="button" aria-label="새 시간표 만들기" disabled><span aria-hidden="true">+</span><span>새 시간표</span></button>
+                    <div class="table-menu-wrap">
+                        <button id="table-menu-button" class="icon-button" type="button" aria-label="시간표 관리" aria-haspopup="true" aria-expanded="false" disabled>⋯</button>
+                        <div id="table-menu" class="table-menu" hidden><button type="button" id="rename-timetable">이름 변경</button><button type="button" id="delete-timetable" class="danger-text">시간표 삭제</button></div>
+                    </div>
+                </div>
+                <div class="week-container" id="week-container">
+                    <div class="week-grid" id="week-grid" role="img" aria-label="요일과 교시별 시간표"></div>
+                    <div class="day-layers" id="day-layers"></div>
+                    <div class="empty-schedule" id="empty-schedule"><span class="empty-grid-icon" aria-hidden="true"></span><strong>나에게 맞는 시간표를 만들어 보세요</strong><span>왼쪽 강좌의 + 버튼으로 시작하세요.</span></div>
+                </div>
+                <div class="conflict-notice" id="conflict-notice" hidden><span aria-hidden="true">!</span><button type="button" id="show-conflicts"></button></div>
+                <div class="schedule-footer"><span id="preview-label" class="subtle">수업을 누르면 상세 정보를 볼 수 있어요</span><span id="save-status" class="save-status" role="status">저장한 시간표를 불러오는 중</span></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="name-dialog" class="dialog name-dialog" aria-labelledby="name-dialog-title">
+        <form id="name-form">
+            <div class="dialog-heading"><h2 id="name-dialog-title">새 시간표</h2><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+            <label class="field-label" for="timetable-name">시간표 이름</label>
+            <input id="timetable-name" class="text-input" maxlength="40" required autocomplete="off" placeholder="예시 · 월요일 공강">
+            <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button type="submit" class="button primary" id="name-submit">만들기</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="course-dialog" class="dialog course-dialog" aria-labelledby="course-dialog-title">
+        <div class="dialog-heading"><h2 id="course-dialog-title">강좌 정보</h2><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+        <div id="course-dialog-body"></div>
+        <div class="dialog-actions" id="course-dialog-actions"></div>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="dialog name-dialog" aria-labelledby="confirm-title">
+        <div class="dialog-heading"><h2 id="confirm-title"></h2><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+        <p id="confirm-message"></p><div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button type="button" class="button primary" id="confirm-action">확인</button></div>
+    </dialog>
+
+    <dialog id="completed-dialog" class="dialog completed-dialog" aria-labelledby="completed-dialog-title">
+        <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="subtle">이수한 과목을 확인하고 강좌 목록에서 제외하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
+        <label class="upload-zone" id="upload-zone"><span class="document-icon large" aria-hidden="true"></span><strong>이수상황표 엑셀 파일 선택</strong><span class="subtle">.xls 또는 .xlsx · 최대 5MB</span><input id="completed-file" type="file" accept=".xls,.xlsx" class="sr-only"></label>
+        <p id="import-message" class="import-message" role="status"></p>
+        <div id="completed-preview" hidden><div class="import-summary"><label><input type="checkbox" id="select-all-completed" checked> 전체 선택</label><span id="import-count"></span></div><div class="import-scroll"><table class="import-table"><thead><tr><th>선택</th><th>학수번호</th><th>과목명</th></tr></thead><tbody id="completed-rows"></tbody></table></div><p class="subtle import-note">반복 수강할 과목은 체크를 해제하세요. 선택한 학수번호의 모든 분반을 숨깁니다.</p></div>
+        <p class="subtle import-note">등록 내용은 로그인한 학생의 이수 목록으로 저장됩니다.</p>
+        <div class="dialog-actions"><button class="text-button danger-text" id="clear-completed" type="button" hidden>등록 해제</button><span class="action-spacer"></span><button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button primary" id="apply-completed" disabled>선택한 과목 등록</button></div>
+    </dialog>
+</body>
+</html>

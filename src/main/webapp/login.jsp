@@ -1,0 +1,31 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>로그인 · 시간표 작업실</title>
+    <link rel="stylesheet" href="assets/timetable.css">
+    <link rel="stylesheet" href="assets/auth.css">
+    <script src="assets/auth.js" defer></script>
+</head>
+<body class="auth-body">
+    <main class="auth-layout">
+        <a class="brand auth-brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="brand-name">시간표 작업실</span></a>
+        <section class="auth-card" aria-labelledby="auth-title">
+            <h1 id="auth-title">로그인</h1>
+            <p class="auth-description">학번으로 로그인하고 저장한 시간표를 이어서 만드세요.</p>
+            <form id="auth-form" data-mode="login">
+                <label class="field-label" for="student-id">학번</label>
+                <input class="text-input" id="student-id" name="studentId" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="username" required placeholder="학번 입력">
+                <label class="field-label" for="password">비밀번호</label>
+                <input class="text-input" id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required placeholder="비밀번호 입력">
+                <p class="auth-error" id="auth-error" role="alert" hidden></p>
+                <button class="button primary auth-submit" id="auth-submit" type="submit" disabled>로그인</button>
+            </form>
+            <p class="auth-switch">처음 이용하시나요? <a href="register.jsp">회원가입</a></p>
+        </section>
+        <p class="auth-school">대전대학교 컴퓨터공학과</p>
+    </main>
+</body>
+</html>

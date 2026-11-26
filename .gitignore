@@ -1,0 +1,12 @@
+target/
+src/main/webapp/WEB-INF/db.properties
+build/
+*.class
+*.war
+db.properties
+.env
+.env.*
+*.xls
+*.xlsx
+*.dump
+db/backups/
