@@ -8,20 +8,31 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.StudentDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
+import kr.ac.dju.timetable.dao.WorkspaceDao.EventTime;
+import kr.ac.dju.timetable.dao.WorkspaceDao.ManualEvent;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
 
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
+    private static final int EVENT_DAYS = 7;
+    private static final int EVENT_PERIODS = 20;
+    private static final BigDecimal MAX_EVENT_CREDITS = new BigDecimal("999.9");
+    private static final Pattern PASSWORD_LETTER = Pattern.compile("\\p{L}");
+    private static final Pattern PASSWORD_DIGIT = Pattern.compile("\\p{Nd}");
+    private static final Pattern PASSWORD_SYMBOL = Pattern.compile("[\\p{P}\\p{S}]");
+
     private StudentDao students;
     private WorkspaceDao workspaces;
     private CatalogDao catalog;
@@ -59,8 +70,12 @@ public final class ApiServlet extends HttpServlet {
             String path = path(request);
             Object result = switch (path) {
                 case "/login" -> login(request, students.authenticate(studentNumber(body), password(body, false)));
-                case "/register" -> login(request, students.register(studentNumber(body), password(body, true),
+                case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, true),
                         text(body, "name", 40), grade(body), text(body, "major", 120)));
+                case "/session/refresh" -> {
+                    studentId(request);
+                    yield Map.of("ok", true);
+                }
                 case "/logout" -> logout(request);
                 case "/timetables/create" -> workspaces.create(studentId(request), text(body, "name", 40));
                 case "/timetables/rename" -> workspaces.rename(studentId(request), tableId(body),
@@ -70,6 +85,8 @@ public final class ApiServlet extends HttpServlet {
                         text(body, "code", 32), text(body, "section", 16), optionalText(body, "expectedSection", 16));
                 case "/items/remove" -> workspaces.removeCourse(studentId(request), tableId(body),
                         text(body, "code", 32), text(body, "expectedSection", 16));
+                case "/events/add" -> workspaces.addEvent(studentId(request), tableId(body), manualEvent(body));
+                case "/events/remove" -> workspaces.removeEvent(studentId(request), tableId(body), eventId(body));
                 case "/completed" -> workspaces.saveCompleted(studentId(request), codes(body), text(body, "expectedVersion", 64));
                 default -> throw new AppException(404, "요청한 기능을 찾을 수 없습니다.");
             };
@@ -148,12 +165,29 @@ public final class ApiServlet extends HttpServlet {
         return value;
     }
 
+    private String registrationStudentNumber(JsonObject body) {
+        var value = body.get("studentId");
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()
+                || !value.getAsString().matches("[0-9]{8}")) {
+            throw new AppException(400, "학번은 숫자 8자리로 입력하세요.");
+        }
+        return value.getAsString();
+    }
+
     private String password(JsonObject body, boolean registering) {
         if (!body.has("password") || !body.get("password").isJsonPrimitive()
                 || !body.get("password").getAsJsonPrimitive().isString()) throw new AppException(400, "비밀번호를 입력하세요.");
         String value = body.get("password").getAsString();
-        if (value.length() > 128 || value.length() < (registering ? 8 : 1)) {
-            throw new AppException(400, registering ? "비밀번호는 8자 이상 128자 이하로 입력하세요." : "비밀번호를 확인하세요.");
+        if (registering) {
+            if (value.codePointCount(0, value.length()) < 8 || value.length() > 128) {
+                throw new AppException(400, "비밀번호는 8자 이상 128자 이하로 입력하세요.");
+            }
+            if (!PASSWORD_LETTER.matcher(value).find() || !PASSWORD_DIGIT.matcher(value).find()
+                    || !PASSWORD_SYMBOL.matcher(value).find()) {
+                throw new AppException(400, "비밀번호에 문자, 숫자, 특수기호를 각각 하나 이상 포함하세요.");
+            }
+        } else if (value.isEmpty() || value.length() > 128) {
+            throw new AppException(400, "비밀번호를 확인하세요.");
         }
         return value;
     }
@@ -174,6 +208,73 @@ public final class ApiServlet extends HttpServlet {
         } catch (NumberFormatException error) {
             throw new AppException(400, "시간표 번호를 확인하세요.");
         }
+    }
+
+    private String eventId(JsonObject body) {
+        String id = text(body, "eventId", 36);
+        if (!id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            throw new AppException(400, "일정 번호를 확인하세요.");
+        }
+        return id;
+    }
+
+    private ManualEvent manualEvent(JsonObject body) {
+        return new ManualEvent(eventId(body), text(body, "name", 120),
+                optionalText(body, "classroom", 120), optionalText(body, "professor", 80),
+                eventCredits(body), eventTimes(body));
+    }
+
+    private BigDecimal eventCredits(JsonObject body) {
+        var value = body.get("credits");
+        if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            BigDecimal credits = value.getAsBigDecimal().stripTrailingZeros();
+            if (credits.signum() >= 0 && credits.compareTo(MAX_EVENT_CREDITS) <= 0 && credits.scale() <= 1) {
+                return credits;
+            }
+        }
+        throw new AppException(400, "학점은 0부터 999.9까지 소수점 첫째 자리로 입력하세요.");
+    }
+
+    private List<EventTime> eventTimes(JsonObject body) {
+        var noFixedTime = body.get("noFixedTime");
+        if (noFixedTime != null && (!noFixedTime.isJsonPrimitive() || !noFixedTime.getAsJsonPrimitive().isBoolean())) {
+            throw new AppException(400, "정해진 시간이 있는지 선택하세요.");
+        }
+        var value = body.get("times");
+        if (value == null || !value.isJsonArray()) throw new AppException(400, "요일과 교시를 확인하세요.");
+        if (noFixedTime != null && noFixedTime.getAsBoolean()) {
+            if (!value.getAsJsonArray().isEmpty()) throw new AppException(400, "정해진 시간이 없는 일정에는 교시를 지정할 수 없습니다.");
+            return List.of();
+        }
+        if (value.getAsJsonArray().isEmpty() || value.getAsJsonArray().size() > EVENT_DAYS * EVENT_PERIODS) {
+            throw new AppException(400, "요일과 교시를 한 줄 이상 지정하세요.");
+        }
+        boolean[][] occupied = new boolean[EVENT_DAYS + 1][EVENT_PERIODS + 1];
+        List<EventTime> times = new ArrayList<>();
+        for (var item : value.getAsJsonArray()) {
+            if (!item.isJsonObject()) throw new AppException(400, "요일과 교시를 확인하세요.");
+            JsonObject slot = item.getAsJsonObject();
+            int day = eventTimeNumber(slot, "day", EVENT_DAYS);
+            int start = eventTimeNumber(slot, "start", EVENT_PERIODS);
+            int end = eventTimeNumber(slot, "end", EVENT_PERIODS);
+            if (start > end) throw new AppException(400, "마지막 교시는 시작 교시 이후로 선택하세요.");
+            for (int period = start; period <= end; period++) {
+                if (occupied[day][period]) throw new AppException(400, "같은 일정에서 시간대가 겹칩니다.");
+                occupied[day][period] = true;
+            }
+            times.add(new EventTime(day, start, end));
+        }
+        return times;
+    }
+
+    private int eventTimeNumber(JsonObject slot, String key, int max) {
+        var value = slot.get(key);
+        if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                && value.getAsString().matches("[1-9][0-9]?")) {
+            int number = value.getAsInt();
+            if (number <= max) return number;
+        }
+        throw new AppException(400, "요일이나 교시가 선택 범위를 벗어났습니다.");
     }
 
     private List<String> codes(JsonObject body) {

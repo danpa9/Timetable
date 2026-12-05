@@ -1,5 +1,6 @@
 package kr.ac.dju.timetable.dao;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,7 +16,10 @@ import kr.ac.dju.timetable.config.Database;
 import kr.ac.dju.timetable.service.AppException;
 
 public final class WorkspaceDao {
-    public record Table(String id, String name, List<String> items) {}
+    public record EventTime(int day, int start, int end) {}
+    public record ManualEvent(String id, String name, String classroom, String professor, BigDecimal credits,
+                              List<EventTime> times) {}
+    public record Table(String id, String name, List<String> items, List<ManualEvent> events) {}
     public record Workspace(List<Table> tables, List<String> completed, String completedVersion, String activeId) {}
     private final Database database;
 
@@ -98,6 +102,55 @@ public final class WorkspaceDao {
             try (var statement = connection.prepareStatement("DELETE FROM timetable_item WHERE timetable_id=? AND course_code=?")) {
                 statement.setLong(1, tableId);
                 statement.setString(2, code);
+                statement.executeUpdate();
+            }
+            return Long.toString(tableId);
+        });
+    }
+
+    public Workspace addEvent(String studentId, long tableId, ManualEvent event) throws SQLException {
+        return transaction(studentId, connection -> {
+            requireOwner(connection, studentId, tableId);
+            try (var check = connection.prepareStatement("SELECT 1 FROM timetable_event WHERE timetable_id=? AND event_id=?")) {
+                check.setLong(1, tableId);
+                check.setString(2, event.id());
+                try (var result = check.executeQuery()) {
+                    if (result.next()) return Long.toString(tableId); // A retry has already saved this event.
+                }
+            }
+            try (var statement = connection.prepareStatement("INSERT INTO timetable_event"
+                    + "(timetable_id,event_id,name,classroom,professor,credits) VALUES(?,?,?,?,?,?)")) {
+                statement.setLong(1, tableId);
+                statement.setString(2, event.id());
+                statement.setString(3, event.name());
+                statement.setString(4, event.classroom());
+                statement.setString(5, event.professor());
+                statement.setBigDecimal(6, event.credits());
+                statement.executeUpdate();
+            }
+            if (event.times().isEmpty()) return Long.toString(tableId);
+            try (var statement = connection.prepareStatement("INSERT INTO timetable_event_time"
+                    + "(timetable_id,event_id,weekday,start_period,end_period) VALUES(?,?,?,?,?)")) {
+                for (EventTime time : event.times()) {
+                    statement.setLong(1, tableId);
+                    statement.setString(2, event.id());
+                    statement.setInt(3, time.day());
+                    statement.setInt(4, time.start());
+                    statement.setInt(5, time.end());
+                    statement.addBatch();
+                }
+                statement.executeBatch();
+            }
+            return Long.toString(tableId);
+        });
+    }
+
+    public Workspace removeEvent(String studentId, long tableId, String eventId) throws SQLException {
+        return transaction(studentId, connection -> {
+            requireOwner(connection, studentId, tableId);
+            try (var statement = connection.prepareStatement("DELETE FROM timetable_event WHERE timetable_id=? AND event_id=?")) {
+                statement.setLong(1, tableId);
+                statement.setString(2, eventId);
                 statement.executeUpdate();
             }
             return Long.toString(tableId);
@@ -196,7 +249,7 @@ public final class WorkspaceDao {
                     String id = Long.toString(result.getLong("timetable_id"));
                     Table table = tables.get(id);
                     if (table == null) {
-                        table = new Table(id, result.getString("name"), new ArrayList<>());
+                        table = new Table(id, result.getString("name"), new ArrayList<>(), new ArrayList<>());
                         tables.put(id, table);
                     }
                     String code = result.getString("course_code");
@@ -204,7 +257,37 @@ public final class WorkspaceDao {
                 }
             }
         }
+        loadEvents(connection, studentId, tables);
         return new ArrayList<>(tables.values());
+    }
+
+    private void loadEvents(Connection connection, String studentId, LinkedHashMap<String, Table> tables) throws SQLException {
+        String sql = "SELECT e.timetable_id,e.event_id,e.name,e.classroom,e.professor,e.credits,"
+                + " s.weekday,s.start_period,s.end_period FROM timetable t"
+                + " JOIN timetable_event e ON e.timetable_id=t.timetable_id"
+                + " LEFT JOIN timetable_event_time s ON s.timetable_id=e.timetable_id AND s.event_id=e.event_id"
+                + " WHERE t.student_id=? ORDER BY e.timetable_id,e.event_id,s.weekday,s.start_period";
+        try (var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            try (var result = statement.executeQuery()) {
+                Table currentTable = null;
+                ManualEvent event = null;
+                while (result.next()) {
+                    Table table = tables.get(Long.toString(result.getLong("timetable_id")));
+                    String eventId = result.getString("event_id");
+                    if (currentTable != table || event == null || !event.id().equals(eventId)) {
+                        event = new ManualEvent(eventId, result.getString("name"), result.getString("classroom"),
+                                result.getString("professor"), result.getBigDecimal("credits"), new ArrayList<>());
+                        table.events().add(event);
+                        currentTable = table;
+                    }
+                    int weekday = result.getInt("weekday");
+                    if (!result.wasNull()) {
+                        event.times().add(new EventTime(weekday, result.getInt("start_period"), result.getInt("end_period")));
+                    }
+                }
+            }
+        }
     }
 
     private List<String> completedCourses(Connection connection, String studentId) throws SQLException {

@@ -28,10 +28,25 @@
         event.preventDefault();
         if (submitting || !csrfToken) return;
         const payload = Object.fromEntries(new FormData(form));
-        if (form.dataset.mode === "register" && payload.password !== document.getElementById("password-confirm").value) {
-            showError("비밀번호 확인이 일치하지 않습니다.");
-            document.getElementById("password-confirm").focus();
-            return;
+        const registering = form.dataset.mode === "register";
+        if (registering) {
+            const password = payload.password;
+            if ([...password].length < 8 || password.length > 128) {
+                showError("비밀번호는 8자 이상 128자 이하로 입력하세요.");
+                document.getElementById("password").focus();
+                return;
+            }
+            if (!/\p{L}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
+                showError("비밀번호에 문자, 숫자, 특수기호를 각각 하나 이상 포함하세요.");
+                document.getElementById("password").focus();
+                return;
+            }
+            const confirmation = document.getElementById("password-confirm");
+            if (password !== confirmation.value) {
+                showError("비밀번호 확인이 일치하지 않습니다.");
+                confirmation.focus();
+                return;
+            }
         }
         submitting = true;
         button.disabled = true;
@@ -44,7 +59,10 @@
                 signal: AbortSignal.timeout(20000)
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.message || "입력 내용을 확인하세요.");
+            if (!response.ok) {
+                if (registering && response.status === 409) document.getElementById("student-id").focus();
+                throw new Error(result.message || "입력 내용을 확인하세요.");
+            }
             location.replace("./");
         } catch (error) {
             showError(error.message || "서버에 연결하지 못했습니다. 다시 시도하세요.");

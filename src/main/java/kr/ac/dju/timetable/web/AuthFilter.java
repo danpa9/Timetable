@@ -80,6 +80,9 @@ public final class AuthFilter implements Filter {
             Json.send(response, 403, Map.of("message", "요청을 확인할 수 없습니다. 페이지를 새로고침하세요."));
             return;
         }
+        if (authenticated && api) {
+            response.setIntHeader("X-Session-Timeout-Seconds", session.getMaxInactiveInterval());
+        }
         chain.doFilter(request, response);
     }
 }

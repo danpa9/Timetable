@@ -3,6 +3,11 @@
 
     const preferencePrefix = "dju.timetable.preferences.";
     const days = ["월", "화", "수", "목", "금", "토", "일"];
+    const periodHours = [
+        ["09:00", "10:00"], ["10:00", "11:00"], ["11:00", "12:00"],
+        ["12:00", "13:00"], ["13:00", "14:00"], ["14:00", "15:00"],
+        ["15:00", "16:00"], ["16:00", "17:00"], ["17:00", "18:00"]
+    ];
     const palette = [
         "#dcebe5", "#e3e6f4", "#f4e2d9", "#e6edd8", "#f2dfe6",
         "#dceaf3", "#eee1f2", "#f3eacb", "#daecec", "#e7e5dc",
@@ -10,11 +15,15 @@
         "#deedf2", "#e8edcc", "#eddfd5", "#e1e6d7", "#e5dff2"
     ];
     const byId = id => document.getElementById(id);
+    const maxEventPeriod = 20;
     let catalog = [];
     let coursesByKey = new Map();
     let colors = new Map();
+    let catalogPeriodCount = 9;
+    let catalogDayCount = 5;
     let periodCount = 9;
     let dayCount = 5;
+    let eventDraftId = "";
     let nameMode = "create";
     let nameSort = false;
     let previewKey = null;
@@ -24,6 +33,7 @@
     let uploadController = null;
     let studentId = "";
     let csrfToken = "";
+    let sessionDeadline = 0;
     let mutationBusy = false;
     let state = { tables: [], activeId: null, completed: [], completedVersion: "", hideCompleted: false };
 
@@ -33,7 +43,7 @@
     }
 
     function currentTable() {
-        return state.tables.find(table => table.id === state.activeId) || { id: null, name: "", items: [] };
+        return state.tables.find(table => table.id === state.activeId) || { id: null, name: "", items: [], events: [] };
     }
 
     function keyOf(course) {
@@ -44,12 +54,44 @@
         return currentTable().items.map(key => coursesByKey.get(key)).filter(Boolean);
     }
 
+    function manualEvents() {
+        return (currentTable().events || []).map(event => ({
+            ...event,
+            manualId: event.id,
+            meetings: event.times.map(time => ({
+                day: time.day,
+                periods: Array.from({ length: time.end - time.start + 1 }, (_, index) => time.start + index),
+                room: event.classroom || ""
+            }))
+        }));
+    }
+
     function savePreferences() {
         if (!studentId) return;
         try {
             localStorage.setItem(preferencePrefix + studentId,
                 JSON.stringify({ activeId: state.activeId, hideCompleted: state.hideCompleted }));
         } catch (error) { /* DB data remains available when browser preferences cannot be stored. */ }
+    }
+
+    function renderSessionTime() {
+        const seconds = Math.max(0, Math.ceil((sessionDeadline - Date.now()) / 1000));
+        const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const secondsText = String(seconds % 60).padStart(2, "0");
+        const clock = byId("session-remaining");
+        const remaining = minutesText + ":" + secondsText;
+        if (clock.textContent !== remaining) clock.textContent = remaining;
+        clock.classList.toggle("near-expiry", seconds < 60);
+    }
+
+    async function fetchWithSession(url, options) {
+        const response = await fetch(url, options);
+        const seconds = Number(response.headers.get("X-Session-Timeout-Seconds"));
+        if (Number.isSafeInteger(seconds) && seconds > 0 && response.status !== 401) {
+            sessionDeadline = Date.now() + seconds * 1000;
+            renderSessionTime();
+        }
+        return response;
     }
 
     async function requestApi(path, payload) {
@@ -60,7 +102,7 @@
             options.body = JSON.stringify(payload);
         }
         let response;
-        try { response = await fetch("api/" + path, options); }
+        try { response = await fetchWithSession("api/" + path, options); }
         catch (cause) { throw new Error("서버에 연결하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요."); }
         let result;
         try { result = await response.json(); }
@@ -81,7 +123,7 @@
         state.activeId = workspace.tables.some(table => table.id === preferredId) ? preferredId : workspace.activeId;
     }
 
-    async function mutate(path, payload, preferredId = state.activeId) {
+    async function mutate(path, payload, preferredId = state.activeId, errorOutput = null) {
         if (mutationBusy) return false;
         mutationBusy = true;
         const controls = [...document.querySelectorAll('dialog[open] button, dialog[open] input, dialog[open] select')]
@@ -110,7 +152,8 @@
                     if (error.status === 404) document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
                 } catch (refreshError) { /* Preserve the current view until a retry succeeds. */ }
             }
-            toast(error.message);
+            if (errorOutput && errorOutput.closest("dialog").open) errorOutput.textContent = error.message;
+            else toast(error.message);
             return false;
         } finally {
             mutationBusy = false;
@@ -148,6 +191,18 @@
 
     function scheduleLabel(course) {
         return course.meetings.map(meeting => days[meeting.day - 1] + " " + periodsLabel(meeting.periods)).join(" · ") || "시간 미정";
+    }
+
+    function clockRange(start, end) {
+        const startTime = periodHours[start - 1]?.[0];
+        const endTime = periodHours[end - 1]?.[1];
+        return startTime && endTime ? startTime + "–" + endTime : "";
+    }
+
+    function eventTimeLabel({ day, start, end }) {
+        const periods = start === end ? start : start + "–" + end;
+        const clock = clockRange(start, end);
+        return days[day - 1] + "요일 " + periods + "교시" + (clock ? " · " + clock : "");
     }
 
     function roomLabel(room) {
@@ -218,10 +273,26 @@
         let html = '<div class="week-corner">교시</div>';
         for (let day = 0; day < dayCount; day++) html += `<div class="week-day">${days[day]}</div>`;
         for (let period = 1; period <= periodCount; period++) {
-            html += `<div class="week-period">${period}교시</div>`;
+            const clock = periodHours[period - 1]?.[0];
+            html += `<div class="week-period"><span>${period}교시</span>${clock ? `<time datetime="${clock}">${clock}</time>` : ""}</div>`;
             for (let day = 0; day < dayCount; day++) html += `<div class="week-cell ${day === dayCount - 1 ? "last-day" : ""}"></div>`;
         }
         byId("week-grid").innerHTML = html;
+    }
+
+    function fitGridToSchedule() {
+        let nextDayCount = catalogDayCount;
+        let nextPeriodCount = catalogPeriodCount;
+        for (const event of currentTable().events || []) {
+            for (const time of event.times) {
+                nextDayCount = Math.max(nextDayCount, time.day);
+                nextPeriodCount = Math.max(nextPeriodCount, time.end);
+            }
+        }
+        if (dayCount === nextDayCount && periodCount === nextPeriodCount) return;
+        dayCount = nextDayCount;
+        periodCount = nextPeriodCount;
+        buildGrid();
     }
 
     function courseEvents(course, day) {
@@ -275,7 +346,7 @@
     }
 
     function renderWeek(previewCourse = null) {
-        let courses = selectedCourses();
+        let courses = [...selectedCourses(), ...manualEvents()];
         if (previewCourse && !currentTable().items.includes(keyOf(previewCourse))) {
             courses = courses.filter(course => course.code !== previewCourse.code);
             courses.push(previewCourse);
@@ -288,26 +359,43 @@
                 const course = event.course;
                 const preview = previewCourse === course;
                 const length = event.end - event.start + 1;
-                const style = `top:calc(${(event.start - 1) / periodCount * 100}% + 2px);height:calc(${length / periodCount * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);background:${colors.get(course.code)}`;
-                const description = course.name + " " + course.section + "분반, " + days[day - 1] + " " + event.start + (length > 1 ? "–" + event.end : "") + "교시, " + course.professor + ", " + roomLabel(event.room);
-                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""}" style="${style}" data-key="${escapeHtml(keyOf(course))}" title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong><span>${escapeHtml(course.professor + " · " + roomLabel(event.room))}</span></button>`;
+                const color = course.manualId ? palette[parseInt(course.manualId.slice(0, 8), 16) % palette.length] : colors.get(course.code);
+                const style = `top:calc(${(event.start - 1) / periodCount * 100}% + 2px);height:calc(${length / periodCount * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);background:${color}`;
+                const label = course.name + (course.manualId ? " · 직접 추가" : " " + course.section + "분반");
+                const time = eventTimeLabel({ day, start: event.start, end: event.end });
+                const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
+                const description = [label, time, details].filter(Boolean).join(", ");
+                const data = course.manualId ? `data-event-id="${escapeHtml(course.manualId)}"` : `data-key="${escapeHtml(keyOf(course))}"`;
+                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}</button>`;
             }
             html += "</div>";
         }
         byId("day-layers").innerHTML = html;
         byId("empty-schedule").hidden = courses.length > 0;
-        byId("preview-label").textContent = previewCourse ? "미리보기 · " + previewCourse.name + " " + previewCourse.section + "분반" : "수업을 누르면 상세 정보를 볼 수 있어요";
+        byId("preview-label").textContent = previewCourse ? "미리보기 · " + previewCourse.name + " " + previewCourse.section + "분반" : "수업이나 일정을 누르면 상세 정보를 볼 수 있어요";
+    }
+
+    function renderUntimedEvents() {
+        const untimed = (currentTable().events || []).filter(event => event.times.length === 0);
+        byId("untimed-events").hidden = untimed.length === 0;
+        byId("untimed-list").innerHTML = untimed.map(event =>
+            `<li><button type="button" data-event-id="${escapeHtml(event.id)}"><strong>${escapeHtml(event.name)}</strong><span>${event.credits}학점</span></button></li>`
+        ).join("");
     }
 
     function renderSummary() {
         const courses = selectedCourses();
-        const credits = courses.reduce((sum, course) => sum + Math.round((course.credits ?? 0) * 10), 0) / 10;
+        const events = manualEvents();
+        const entries = [...courses, ...events];
+        const credits = entries.reduce((sum, entry) => sum + Math.round((entry.credits ?? 0) * 10), 0) / 10;
         const unknown = courses.filter(course => course.credits === null).length;
         byId("total-credits").textContent = credits;
-        byId("selected-course-count").textContent = courses.length + "개 과목" + (unknown ? " · 학점 미확인 " + unknown + "개" : "");
-        const conflicts = findConflicts(courses);
+        byId("selected-course-count").textContent = courses.length + "개 과목"
+            + (events.length ? " · 직접 일정 " + events.length + "개" : "")
+            + (unknown ? " · 학점 미확인 " + unknown + "개" : "");
+        const conflicts = findConflicts(entries);
         byId("conflict-notice").hidden = conflicts.length === 0;
-        byId("show-conflicts").textContent = "수업 시간이 " + conflicts.length + "개 교시에서 겹칩니다 · 확인";
+        byId("show-conflicts").textContent = "시간표가 " + conflicts.length + "개 교시에서 겹칩니다 · 확인";
         byId("completed-summary").hidden = state.completed.length === 0;
         byId("completed-summary").textContent = "이수 과목 " + state.completed.length + "개 등록";
         byId("clear-completed").hidden = state.completed.length === 0;
@@ -317,7 +405,9 @@
         previewKey = null;
         renderTabs();
         renderCatalog();
+        fitGridToSchedule();
         renderWeek();
+        renderUntimedEvents();
         renderSummary();
     }
 
@@ -360,6 +450,140 @@
         byId("course-dialog").showModal();
     }
 
+    function showManualEvent(event) {
+        if (!event) return;
+        const details = [
+            ["수업 시간", event.times.map(eventTimeLabel).join(" / ") || "정해진 시간 없음"],
+            ["학점", event.credits + "학점"],
+            ["장소", event.classroom],
+            ["교수", event.professor]
+        ].filter(([, value]) => value);
+        byId("course-dialog-title").textContent = "일정 정보";
+        byId("course-dialog-body").innerHTML = `<div class="course-detail-name">${escapeHtml(event.name)}</div><div class="course-detail-code">직접 추가한 일정</div><dl class="course-details">${details.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>`;
+        byId("course-dialog-actions").innerHTML = `<button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button secondary danger-text" data-event-remove="${escapeHtml(event.id)}">시간표에서 제거</button>`;
+        byId("course-dialog").showModal();
+    }
+
+    function updateEventTimeRows() {
+        const rows = [...byId("event-times").children];
+        rows.forEach((row, index) => {
+            row.querySelector("legend").textContent = "시간대 " + (index + 1);
+            row.querySelector("[data-remove-event-time]").hidden = rows.length === 1;
+        });
+        byId("event-add-time").disabled = rows.length >= days.length * maxEventPeriod;
+    }
+
+    function appendEventTime() {
+        const row = document.createElement("fieldset");
+        row.className = "event-time-row";
+        const weekdayOptions = days.map((day, index) => `<option value="${index + 1}">${day}요일</option>`).join("");
+        const periodOptions = Array.from({ length: maxEventPeriod }, (_, index) => {
+            const clock = periodHours[index]?.[0];
+            return `<option value="${index + 1}">${index + 1}교시${clock ? " (" + clock + ")" : ""}</option>`;
+        }).join("");
+        row.innerHTML = `<legend></legend><div class="event-time-grid">
+            <label><span class="field-label">요일</span><select class="text-input" data-time="day" required><option value="">선택</option>${weekdayOptions}</select></label>
+            <label><span class="field-label">시작 교시</span><select class="text-input" data-time="start" required><option value="">선택</option>${periodOptions}</select></label>
+            <label><span class="field-label">마지막 교시</span><select class="text-input" data-time="end" required><option value="">선택</option>${periodOptions}</select></label>
+            <button type="button" class="icon-button" data-remove-event-time aria-label="시간대 삭제" hidden>×</button></div>
+            <p class="event-time-preview" aria-live="polite" hidden></p>`;
+        byId("event-times").append(row);
+        updateEventTimeRows();
+        return row;
+    }
+
+    function readEventTime(row) {
+        return Object.fromEntries([...row.querySelectorAll("select")].map(select => [select.dataset.time, Number(select.value)]));
+    }
+
+    function updateEventTimePreview(row) {
+        const time = readEventTime(row);
+        const preview = row.querySelector(".event-time-preview");
+        preview.hidden = !time.day || !time.start || time.end < time.start;
+        preview.textContent = preview.hidden ? "" : eventTimeLabel(time)
+            + (clockRange(time.start, time.end) ? "" : " · 시각 정보 없음");
+    }
+
+    function updateEventTimeAvailability() {
+        const noFixedTime = byId("event-no-time").checked;
+        const fields = byId("event-time-fields");
+        fields.hidden = noFixedTime;
+        fields.querySelectorAll("select").forEach(select => { select.disabled = noFixedTime; });
+    }
+
+    function newEventId() {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+    }
+
+    function updateCustomCredits() {
+        const customSelected = byId("event-credits").value === "custom";
+        byId("event-custom-credit-field").hidden = !customSelected;
+        byId("event-custom-credits").disabled = !customSelected;
+    }
+
+    function openManualEventForm() {
+        if (!state.activeId) return;
+        eventDraftId = newEventId();
+        byId("event-form").reset();
+        updateCustomCredits();
+        byId("event-error").textContent = "";
+        byId("event-times").replaceChildren();
+        appendEventTime();
+        updateEventTimeAvailability();
+        byId("event-table-name").textContent = "저장할 시간표 · " + currentTable().name;
+        byId("event-dialog").showModal();
+        byId("event-name").focus();
+    }
+
+    async function submitManualEvent(event) {
+        event.preventDefault();
+        const errorOutput = byId("event-error");
+        errorOutput.textContent = "";
+        const name = byId("event-name").value.trim();
+        if (!name) {
+            errorOutput.textContent = "일정 이름을 입력하세요.";
+            byId("event-name").focus();
+            return;
+        }
+        const noFixedTime = byId("event-no-time").checked;
+        const rows = noFixedTime ? [] : byId("event-times").children;
+        const times = [];
+        for (const row of rows) {
+            const values = readEventTime(row);
+            if (values.end < values.start) {
+                errorOutput.textContent = row.querySelector("legend").textContent + "의 마지막 교시는 시작 교시보다 앞설 수 없습니다.";
+                row.querySelector('[data-time="end"]').focus();
+                return;
+            }
+            if (times.some(time => time.day === values.day && time.start <= values.end && values.start <= time.end)) {
+                errorOutput.textContent = row.querySelector("legend").textContent + "가 같은 일정의 다른 시간대와 겹칩니다.";
+                row.querySelector('[data-time="day"]').focus();
+                return;
+            }
+            times.push(values);
+        }
+        const tableId = state.activeId;
+        const creditChoice = byId("event-credits").value;
+        const saved = await mutate("events/add", {
+            id: tableId,
+            eventId: eventDraftId,
+            name,
+            classroom: byId("event-classroom").value.trim() || null,
+            professor: byId("event-professor").value.trim() || null,
+            credits: creditChoice === "custom" ? byId("event-custom-credits").valueAsNumber : Number(creditChoice),
+            noFixedTime,
+            times
+        }, tableId, errorOutput);
+        if (saved) {
+            byId("event-dialog").close();
+            toast("일정을 시간표에 추가했습니다.");
+        }
+    }
+
     function openNameDialog(mode) {
         nameMode = mode;
         closeMenu();
@@ -396,7 +620,7 @@
         }
         byId("import-message").textContent = "파일을 읽는 중입니다…";
         try {
-            const response = await fetch("completed-preview.jsp", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-CSRF-Token": csrfToken }, body: file, signal });
+            const response = await fetchWithSession("completed-preview.jsp", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-CSRF-Token": csrfToken }, body: file, signal });
             if (response.status === 401) location.replace("login.jsp");
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || "파일을 읽지 못했습니다.");
@@ -448,8 +672,14 @@
             if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null);
         });
         byId("day-layers").addEventListener("click", event => {
-            const button = event.target.closest("button[data-key]");
-            if (button) showCourse(coursesByKey.get(button.dataset.key));
+            const button = event.target.closest("button[data-key], button[data-event-id]");
+            if (!button) return;
+            if (button.dataset.eventId) showManualEvent(currentTable().events.find(entry => entry.id === button.dataset.eventId));
+            else showCourse(coursesByKey.get(button.dataset.key));
+        });
+        byId("untimed-list").addEventListener("click", event => {
+            const button = event.target.closest("button[data-event-id]");
+            if (button) showManualEvent(currentTable().events.find(entry => entry.id === button.dataset.eventId));
         });
         byId("timetable-tabs").addEventListener("click", event => {
             const button = event.target.closest("button[data-table-id]");
@@ -471,6 +701,32 @@
             byId("tab-" + state.activeId).focus();
         });
         byId("new-timetable").addEventListener("click", () => openNameDialog("create"));
+        byId("new-manual-event").addEventListener("click", openManualEventForm);
+        byId("event-form").addEventListener("submit", submitManualEvent);
+        byId("event-form").addEventListener("input", () => { byId("event-error").textContent = ""; });
+        byId("event-credits").addEventListener("change", updateCustomCredits);
+        byId("event-no-time").addEventListener("change", updateEventTimeAvailability);
+        byId("event-dialog").addEventListener("cancel", event => {
+            if (mutationBusy) event.preventDefault();
+        });
+        byId("event-add-time").addEventListener("click", () => appendEventTime().querySelector("select").focus());
+        byId("event-times").addEventListener("change", event => {
+            const row = event.target.closest(".event-time-row");
+            if (!row) return;
+            if (event.target.dataset.time === "start") {
+                const end = row.querySelector('[data-time="end"]');
+                if (!end.value) end.value = event.target.value;
+            }
+            updateEventTimePreview(row);
+        });
+        byId("event-times").addEventListener("click", event => {
+            const button = event.target.closest("[data-remove-event-time]");
+            if (!button || byId("event-times").children.length <= 1) return;
+            button.closest("fieldset").remove();
+            updateEventTimeRows();
+            byId("event-error").textContent = "";
+            byId("event-add-time").focus();
+        });
         byId("rename-timetable").addEventListener("click", () => openNameDialog("rename"));
         byId("table-menu-button").addEventListener("click", () => {
             const open = byId("table-menu").hidden;
@@ -491,7 +747,7 @@
         byId("delete-timetable").addEventListener("click", () => {
             closeMenu();
             const table = currentTable();
-            confirmAction("시간표 삭제", "‘" + table.name + "’ 시간표와 선택한 강좌를 삭제할까요?", "삭제", async () => {
+            confirmAction("시간표 삭제", "‘" + table.name + "’ 시간표와 그 안의 강좌·일정을 삭제할까요?", "삭제", async () => {
                 await mutate("timetables/delete", { id: table.id }, null);
             });
         });
@@ -506,14 +762,23 @@
             if (close) close.closest("dialog").close();
         });
         byId("course-dialog").addEventListener("click", event => {
-            const button = event.target.closest("[data-section-key], [data-course-choice]");
+            const button = event.target.closest("[data-section-key], [data-course-choice], [data-event-remove]");
             if (!button || button.disabled) return;
             byId("course-dialog").close();
+            if (button.dataset.eventRemove) {
+                const id = state.activeId;
+                const manual = (currentTable().events || []).find(entry => entry.id === button.dataset.eventRemove);
+                if (!manual) return;
+                confirmAction("직접 일정 제거", "‘" + manual.name + "’ 일정을 시간표에서 제거할까요?", "제거", async () => {
+                    if (await mutate("events/remove", { id, eventId: manual.id }, id)) toast("일정을 시간표에서 제거했습니다.");
+                });
+                return;
+            }
             chooseCourse(coursesByKey.get(button.dataset.sectionKey || button.dataset.courseChoice));
         });
         byId("show-conflicts").addEventListener("click", () => {
-            byId("course-dialog-title").textContent = "겹치는 수업 시간";
-            byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts(selectedCourses()).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + " " + course.section + "분반")).join(" · ")}</li>`).join("") + '</ul><p class="subtle import-note">시간이 겹치는 상태에서도 시간표는 저장됩니다.</p>';
+            byId("course-dialog-title").textContent = "겹치는 시간";
+            byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts([...selectedCourses(), ...manualEvents()]).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + (course.manualId ? " (직접 추가)" : " " + course.section + "분반"))).join(" · ")}</li>`).join("") + '</ul><p class="subtle import-note">시간이 겹치는 상태에서도 시간표는 저장됩니다.</p>';
             byId("course-dialog-actions").innerHTML = '<button type="button" class="button primary" data-close-dialog>확인</button>';
             byId("course-dialog").showModal();
         });
@@ -544,6 +809,18 @@
                 toast("이수 과목 제외 목록을 해제했습니다.");
             }
         });
+        byId("session-refresh").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                await requestApi("session/refresh", {});
+                toast("로그인 시간을 갱신했습니다.");
+            } catch (error) {
+                toast(error.message);
+            } finally {
+                button.disabled = false;
+            }
+        });
         byId("logout").addEventListener("click", async () => {
             if (mutationBusy) return;
             byId("logout").disabled = true;
@@ -561,6 +838,9 @@
             if (!session.authenticated) { location.replace("login.jsp"); return; }
             studentId = session.user.studentId;
             csrfToken = session.csrfToken;
+            byId("session-controls").hidden = false;
+            byId("session-refresh").disabled = false;
+            window.setInterval(renderSessionTime, 1000);
             byId("admin-link").hidden = session.user.role !== "ADMIN";
             byId("student-summary").textContent = session.user.name + " · " + session.user.grade + "학년";
             byId("student-summary").title = studentId + " · " + session.user.major;
@@ -571,14 +851,13 @@
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
-            periodCount = Math.max(9, data.maxPeriod);
-            dayCount = catalog.some(course => course.meetings.some(meeting => meeting.day > 5)) ? 7 : 5;
+            catalogPeriodCount = Math.max(9, data.maxPeriod);
+            catalogDayCount = catalog.some(course => course.meetings.some(meeting => meeting.day > 5)) ? 7 : 5;
             const codes = [...new Set(catalog.map(course => course.code))].sort();
             colors = new Map(codes.map((code, index) => [code, palette[index % palette.length]]));
-            buildGrid();
             renderAll();
             byId("save-status").textContent = "DB에서 불러옴";
-            for (const control of ["new-timetable", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
+            for (const control of ["new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
         } catch (error) {
             byId("list-message").hidden = false;
             byId("list-message").innerHTML = '강좌 목록을 불러오지 못했습니다.<br><button class="button secondary" type="button" id="retry-catalog">다시 불러오기</button>';

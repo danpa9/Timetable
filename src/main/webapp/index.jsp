@@ -6,18 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css">
-    <script src="assets/timetable.js" defer></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=event-clock-1">
+    <script src="assets/timetable.js?v=event-clock-1" defer></script>
 </head>
 <body>
-    <header class="app-header">
-        <a class="brand" href="./" aria-label="시간표 작업실 홈">
-            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="brand-name">시간표 작업실</span>
-        </a>
-        <span class="department">대전대학교 <span>컴퓨터공학과</span></span>
+    <header class="app-header timetable-header">
+        <div class="timetable-brand">
+            <nav class="site-shortcuts" aria-label="외부 사이트 바로가기">
+                <a class="site-shortcut" href="https://portal.dju.ac.kr/" target="_blank" rel="noopener" aria-label="대전대학교 포털 (새 탭)" title="대전대학교 포털 (새 탭)">
+                    <img src="assets/dju-icon.png" width="28" height="28" alt="">
+                </a>
+                <a class="site-shortcut" href="https://everytime.kr/" target="_blank" rel="noopener" aria-label="에브리타임 (새 탭)" title="에브리타임 (새 탭)">
+                    <img src="assets/everytime-icon.png" width="28" height="28" alt="">
+                </a>
+            </nav>
+            <a class="brand" href="./" aria-label="시간표 작업실 홈">
+                <span class="brand-name">시간표 작업실</span>
+            </a>
+        </div>
         <div class="header-actions">
-            <span id="student-summary" class="student-summary"></span>
+            <div class="timetable-account">
+                <div class="session-controls" id="session-controls" hidden>
+                    <span class="session-label">남은 시간</span>
+                    <span class="session-remaining" id="session-remaining" role="timer" aria-label="로그인 남은 시간">--:--</span>
+                    <button class="button secondary session-refresh" id="session-refresh" type="button" aria-label="로그인 시간 갱신" disabled>갱신</button>
+                </div>
+                <span id="student-summary" class="student-summary"></span>
+            </div>
             <span id="completed-summary" class="completed-summary" hidden></span>
             <a href="admin.jsp" class="text-button admin-link" id="admin-link" hidden>개설강좌 관리</a>
             <button class="button secondary upload-button" id="open-completed" type="button" disabled>
@@ -47,7 +62,7 @@
             <section class="catalog-panel panel" aria-labelledby="catalog-title">
                 <div class="panel-heading catalog-heading">
                     <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
-                    <span class="subtle" id="catalog-source">개설강좌 리스트</span>
+                    <button class="button secondary manual-event-button" id="new-manual-event" type="button" disabled><span aria-hidden="true">+</span>직접 일정 추가</button>
                 </div>
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
@@ -80,8 +95,12 @@
                 <div class="week-container" id="week-container">
                     <div class="week-grid" id="week-grid" role="img" aria-label="요일과 교시별 시간표"></div>
                     <div class="day-layers" id="day-layers"></div>
-                    <div class="empty-schedule" id="empty-schedule"><span class="empty-grid-icon" aria-hidden="true"></span><strong>나에게 맞는 시간표를 만들어 보세요</strong><span>왼쪽 강좌의 + 버튼으로 시작하세요.</span></div>
+                    <div class="empty-schedule" id="empty-schedule"><span class="empty-grid-icon" aria-hidden="true"></span><strong>나에게 맞는 시간표를 만들어 보세요</strong><span>강좌를 선택하거나 직접 일정을 추가하세요.</span></div>
                 </div>
+                <section class="untimed-events" id="untimed-events" aria-labelledby="untimed-title" hidden>
+                    <h3 id="untimed-title">정해진 시간 없는 일정</h3>
+                    <ul id="untimed-list" tabindex="0" aria-labelledby="untimed-title"></ul>
+                </section>
                 <div class="conflict-notice" id="conflict-notice" hidden><span aria-hidden="true">!</span><button type="button" id="show-conflicts"></button></div>
                 <div class="schedule-footer"><span id="preview-label" class="subtle">수업을 누르면 상세 정보를 볼 수 있어요</span><span id="save-status" class="save-status" role="status">저장한 시간표를 불러오는 중</span></div>
             </section>
@@ -96,6 +115,31 @@
             <label class="field-label" for="timetable-name">시간표 이름</label>
             <input id="timetable-name" class="text-input" maxlength="40" required autocomplete="off" placeholder="예시 · 월요일 공강">
             <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button type="submit" class="button primary" id="name-submit">만들기</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="event-dialog" class="dialog event-dialog" aria-labelledby="event-title">
+        <form id="event-form">
+            <div class="dialog-heading"><div><h2 id="event-title">직접 일정 추가</h2><p class="subtle" id="event-table-name"></p></div><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+            <label class="field-label" for="event-name">일정 이름</label>
+            <input id="event-name" class="text-input" maxlength="120" required autocomplete="off" placeholder="예시 · 프로젝트 실습">
+            <div class="event-fields">
+                <label><span class="field-label">장소 (선택)</span><input id="event-classroom" class="text-input" maxlength="120" placeholder="예시 · 온라인"></label>
+                <label><span class="field-label">교수 (선택)</span><input id="event-professor" class="text-input" maxlength="80"></label>
+                <label><span class="field-label">학점</span><select id="event-credits" class="text-input">
+                    <option value="0">0학점</option><option value="1">1학점</option><option value="2">2학점</option>
+                    <option value="3">3학점</option><option value="4">4학점</option><option value="5">5학점</option>
+                    <option value="6">6학점</option><option value="custom">직접 입력</option>
+                </select></label>
+                <label id="event-custom-credit-field" hidden><span class="field-label">직접 입력할 학점</span><input id="event-custom-credits" class="text-input" type="number" min="0" max="999.9" step="0.1" placeholder="예시 · 2.5" required disabled></label>
+            </div>
+            <label class="event-no-time"><input id="event-no-time" type="checkbox" aria-controls="event-time-fields">정해진 시간 없음</label>
+            <div id="event-time-fields">
+                <div class="event-times-heading"><h3>요일과 교시</h3><button id="event-add-time" class="button secondary" type="button">시간 추가</button></div>
+                <div id="event-times"></div>
+            </div>
+            <p id="event-error" class="event-error" role="alert"></p>
+            <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button type="submit" class="button primary">일정 저장</button></div>
         </form>
     </dialog>
 
