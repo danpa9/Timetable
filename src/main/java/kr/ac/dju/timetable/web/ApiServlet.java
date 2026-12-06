@@ -2,12 +2,14 @@ package kr.ac.dju.timetable.web;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -23,6 +25,7 @@ import kr.ac.dju.timetable.dao.WorkspaceDao.EventTime;
 import kr.ac.dju.timetable.dao.WorkspaceDao.ManualEvent;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
+import kr.ac.dju.timetable.service.CatalogFilters;
 
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
@@ -36,6 +39,7 @@ public final class ApiServlet extends HttpServlet {
     private StudentDao students;
     private WorkspaceDao workspaces;
     private CatalogDao catalog;
+    private Map<String, List<String>> departmentAliases;
 
     @Override
     public void init() throws ServletException {
@@ -43,6 +47,14 @@ public final class ApiServlet extends HttpServlet {
         workspaces = (WorkspaceDao) getServletContext().getAttribute(WorkspaceDao.class.getName());
         catalog = (CatalogDao) getServletContext().getAttribute(CatalogDao.class.getName());
         if (students == null || workspaces == null || catalog == null) throw new ServletException("Application services are unavailable");
+        try (var input = getServletContext().getResourceAsStream("/WEB-INF/data/department-aliases.json")) {
+            if (input == null) throw new ServletException("Department aliases are unavailable");
+            var aliasesType = new TypeToken<Map<String, List<String>>>() {};
+            var reader = new InputStreamReader(input, StandardCharsets.UTF_8);
+            departmentAliases = Json.GSON.fromJson(reader, aliasesType);
+        } catch (IOException | JsonParseException error) {
+            throw new ServletException("Department aliases could not be read", error);
+        }
     }
 
     @Override
@@ -51,7 +63,7 @@ public final class ApiServlet extends HttpServlet {
             Object result = switch (path(request)) {
                 case "/session" -> sessionInfo(request);
                 case "/workspace" -> workspaces.load(studentId(request));
-                case "/catalog" -> catalog.load();
+                case "/catalog" -> catalogWithFilters();
                 default -> throw new AppException(404, "요청한 기능을 찾을 수 없습니다.");
             };
             Json.send(response, 200, result);
@@ -61,6 +73,18 @@ public final class ApiServlet extends HttpServlet {
             getServletContext().log("Database read failed", error);
             Json.send(response, 503, Map.of("message", "DB에서 자료를 읽지 못했습니다. 잠시 후 다시 시도하세요."));
         }
+    }
+
+    private JsonObject catalogWithFilters() throws SQLException {
+        var snapshot = catalog.loadWithDepartments();
+        var data = snapshot.catalog();
+        var filters = new CatalogFilters(snapshot.departments(), departmentAliases);
+        JsonObject response = Json.GSON.toJsonTree(data).getAsJsonObject();
+        var courses = response.getAsJsonArray("courses");
+        for (int i = 0; i < courses.size(); i++) {
+            courses.get(i).getAsJsonObject().add("filters", Json.GSON.toJsonTree(filters.classify(data.courses().get(i))));
+        }
+        return response;
     }
 
     @Override

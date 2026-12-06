@@ -23,6 +23,7 @@ public final class CatalogDao {
                          Integer year, String category, boolean offered, List<Meeting> meetings,
                          CourseSource source) {}
     public record Catalog(List<Course> courses, int maxPeriod) {}
+    public record CatalogWithDepartments(Catalog catalog, List<Department> departments) {}
 
     private static final String UPSERT_SECTION = """
             INSERT INTO course_section (
@@ -196,6 +197,29 @@ public final class CatalogDao {
 
     public Catalog load() throws SQLException {
         try (var connection = database.open()) { return load(connection); }
+    }
+
+    public CatalogWithDepartments loadWithDepartments() throws SQLException {
+        try (var connection = database.open()) {
+            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            connection.setReadOnly(true);
+            connection.setAutoCommit(false);
+            try {
+                Catalog courses = load(connection);
+                List<Department> departments = new ArrayList<>();
+                try (var statement = connection.prepareStatement("""
+                        SELECT college, department_name, major FROM department ORDER BY college, department_name, major
+                        """); var rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        departments.add(new Department(rows.getString("college"), rows.getString("department_name"),
+                                rows.getString("major")));
+                    }
+                }
+                return new CatalogWithDepartments(courses, List.copyOf(departments));
+            } finally {
+                connection.rollback();
+            }
+        }
     }
 
     public Catalog load(Connection connection) throws SQLException {
