@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS student (
     name VARCHAR(40) NOT NULL,
     grade SMALLINT NOT NULL,
     major VARCHAR(120) NOT NULL,
-  role ENUM('STUDENT','ADMIN') NOT NULL DEFAULT 'STUDENT',
+    role ENUM('STUDENT','ADMIN') NOT NULL DEFAULT 'STUDENT',
+    mentoring_count INT UNSIGNED DEFAULT NULL,
     PRIMARY KEY (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS timetable (
     timetable_id BIGINT NOT NULL AUTO_INCREMENT,
     student_id VARCHAR(20) NOT NULL,
     name VARCHAR(40) NOT NULL,
+    allow_overlap BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (timetable_id),
     FOREIGN KEY (student_id) REFERENCES student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

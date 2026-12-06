@@ -7,20 +7,30 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeSet;
 import kr.ac.dju.timetable.config.Database;
 import kr.ac.dju.timetable.service.AppException;
+import kr.ac.dju.timetable.service.Mentoring;
 
 public final class WorkspaceDao {
     public record EventTime(int day, int start, int end) {}
     public record ManualEvent(String id, String name, String classroom, String professor, BigDecimal credits,
                               List<EventTime> times) {}
-    public record Table(String id, String name, List<String> items, List<ManualEvent> events) {}
-    public record Workspace(List<Table> tables, List<String> completed, String completedVersion, String activeId) {}
+    public record Table(String id, String name, boolean allowOverlap, List<String> items, List<ManualEvent> events) {}
+    public record Workspace(List<Table> tables, List<String> completed, String completedVersion, String activeId,
+                            Integer mentoringCount, int mentoringRequired) {}
+    private record TableSettings(String name, boolean allowOverlap) {}
+    private record Period(int day, int number) {}
+    private static final List<String> WEEKDAYS = List.of("월", "화", "수", "목", "금", "토", "일");
     private final Database database;
 
     public WorkspaceDao(Database database) { this.database = database; }
@@ -35,7 +45,7 @@ public final class WorkspaceDao {
 
     public Workspace rename(String studentId, long tableId, String name, String expectedName) throws SQLException {
         return transaction(studentId, connection -> {
-            String current = requireOwner(connection, studentId, tableId);
+            String current = requireOwner(connection, studentId, tableId).name();
             if (!current.equals(name) && !current.equals(expectedName)) {
                 throw new AppException(409, "시간표 이름이 다른 창에서 변경됐습니다. 최신 내용을 확인하세요.");
             }
@@ -64,10 +74,22 @@ public final class WorkspaceDao {
         });
     }
 
+    public Workspace setOverlapPermission(String studentId, long tableId, boolean allowOverlap) throws SQLException {
+        return transaction(studentId, connection -> {
+            requireOwner(connection, studentId, tableId);
+            try (var statement = connection.prepareStatement("UPDATE timetable SET allow_overlap=? WHERE timetable_id=?")) {
+                statement.setBoolean(1, allowOverlap);
+                statement.setLong(2, tableId);
+                statement.executeUpdate();
+            }
+            return Long.toString(tableId);
+        });
+    }
+
     public Workspace selectCourse(String studentId, long tableId, String code, String section, String expectedSection)
             throws SQLException {
         return transaction(studentId, connection -> {
-            requireOwner(connection, studentId, tableId);
+            TableSettings settings = requireOwner(connection, studentId, tableId);
             try (var statement = connection.prepareStatement(
                     "SELECT is_offered FROM course_section WHERE course_code=? AND section_no=? FOR SHARE")) {
                 statement.setString(1, code);
@@ -77,8 +99,15 @@ public final class WorkspaceDao {
                 }
             }
             String current = selectedSection(connection, tableId, code);
-            if (!section.equals(current) && !java.util.Objects.equals(current, expectedSection)) {
+            if (section.equals(current)) return Long.toString(tableId);
+            if (!Objects.equals(current, expectedSection)) {
                 throw new AppException(409, "다른 창에서 선택한 분반이 변경됐습니다. 최신 시간표를 확인하세요.");
+            }
+            if (!settings.allowOverlap()) {
+                Set<Period> addedPeriods = sectionPeriods(connection, code, section);
+                // A period shared by both sections can only retain an existing overlap.
+                if (current != null) addedPeriods.removeAll(sectionPeriods(connection, code, current));
+                rejectNewOverlap(connection, tableId, code, addedPeriods);
             }
             try (var statement = connection.prepareStatement("INSERT INTO timetable_item(timetable_id,course_code,section_no)"
                     + " VALUES(?,?,?) ON DUPLICATE KEY UPDATE section_no=?")) {
@@ -110,13 +139,22 @@ public final class WorkspaceDao {
 
     public Workspace addEvent(String studentId, long tableId, ManualEvent event) throws SQLException {
         return transaction(studentId, connection -> {
-            requireOwner(connection, studentId, tableId);
+            TableSettings settings = requireOwner(connection, studentId, tableId);
             try (var check = connection.prepareStatement("SELECT 1 FROM timetable_event WHERE timetable_id=? AND event_id=?")) {
                 check.setLong(1, tableId);
                 check.setString(2, event.id());
                 try (var result = check.executeQuery()) {
                     if (result.next()) return Long.toString(tableId); // A retry has already saved this event.
                 }
+            }
+            if (!settings.allowOverlap()) {
+                Set<Period> addedPeriods = new LinkedHashSet<>();
+                for (EventTime time : event.times()) {
+                    for (int period = time.start(); period <= time.end(); period++) {
+                        addedPeriods.add(new Period(time.day(), period));
+                    }
+                }
+                rejectNewOverlap(connection, tableId, null, addedPeriods);
             }
             try (var statement = connection.prepareStatement("INSERT INTO timetable_event"
                     + "(timetable_id,event_id,name,classroom,professor,credits) VALUES(?,?,?,?,?,?)")) {
@@ -157,11 +195,15 @@ public final class WorkspaceDao {
         });
     }
 
-    public Workspace saveCompleted(String studentId, List<String> requested, String expectedVersion) throws SQLException {
+    public Workspace saveCompleted(String studentId, List<String> requested, Integer mentoringCount,
+                                   String expectedVersion) throws SQLException {
         List<String> codes = new ArrayList<>(new TreeSet<>(requested));
+        codes.removeIf(Mentoring::matches);
         return transaction(studentId, connection -> {
             List<String> current = completedCourses(connection, studentId);
-            if (!current.equals(codes) && !version(current).equals(expectedVersion)) {
+            Integer currentCount = loadMentoringCount(connection, studentId);
+            if (current.equals(codes) && Objects.equals(currentCount, mentoringCount)) return null;
+            if (!version(current, currentCount).equals(expectedVersion)) {
                 throw new AppException(409, "이수 목록이 다른 창에서 변경됐습니다. 최신 목록을 확인한 뒤 다시 등록하세요.");
             }
             try (var statement = connection.prepareStatement("DELETE FROM completed_course WHERE student_id=?")) {
@@ -175,6 +217,11 @@ public final class WorkspaceDao {
                     statement.addBatch();
                 }
                 statement.executeBatch();
+            }
+            try (var statement = connection.prepareStatement("UPDATE student SET mentoring_count=? WHERE student_id=?")) {
+                statement.setObject(1, mentoringCount, Types.INTEGER);
+                statement.setString(2, studentId);
+                statement.executeUpdate();
             }
             return null;
         });
@@ -197,8 +244,15 @@ public final class WorkspaceDao {
                     tables = tables(connection, studentId);
                 }
                 List<String> completed = completedCourses(connection, studentId);
-                Workspace workspace = new Workspace(tables, completed, version(completed),
-                        activeId == null ? tables.get(0).id() : activeId);
+                Integer mentoringCount = loadMentoringCount(connection, studentId);
+                String completedVersion = version(completed, mentoringCount);
+                // Older uploads may include this code even when only one enrollment was completed.
+                completed.removeIf(Mentoring::matches);
+                if (mentoringCount != null && mentoringCount >= Mentoring.REQUIRED_COUNT) {
+                    completed.add(Mentoring.COURSE_CODE);
+                }
+                Workspace workspace = new Workspace(tables, completed, completedVersion,
+                        activeId == null ? tables.get(0).id() : activeId, mentoringCount, Mentoring.REQUIRED_COUNT);
                 connection.commit();
                 return workspace;
             } catch (SQLException | RuntimeException error) {
@@ -208,13 +262,14 @@ public final class WorkspaceDao {
         }
     }
 
-    private String requireOwner(Connection connection, String studentId, long tableId) throws SQLException {
-        try (var statement = connection.prepareStatement("SELECT name FROM timetable WHERE timetable_id=? AND student_id=?")) {
+    private TableSettings requireOwner(Connection connection, String studentId, long tableId) throws SQLException {
+        try (var statement = connection.prepareStatement(
+                "SELECT name,allow_overlap FROM timetable WHERE timetable_id=? AND student_id=? FOR SHARE")) {
             statement.setLong(1, tableId);
             statement.setString(2, studentId);
             try (var result = statement.executeQuery()) {
                 if (!result.next()) throw new AppException(404, "시간표를 찾을 수 없습니다.");
-                return result.getString(1);
+                return new TableSettings(result.getString("name"), result.getBoolean("allow_overlap"));
             }
         }
     }
@@ -239,9 +294,73 @@ public final class WorkspaceDao {
         }
     }
 
+    private Set<Period> sectionPeriods(Connection connection, String code, String section) throws SQLException {
+        Set<Period> periods = new LinkedHashSet<>();
+        try (var statement = connection.prepareStatement(
+                "SELECT weekday,period_code FROM class_time WHERE course_code=? AND section_no=?"
+                + " ORDER BY weekday,CAST(period_code AS UNSIGNED)")) {
+            statement.setString(1, code);
+            statement.setString(2, section);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) periods.add(new Period(result.getInt("weekday"), result.getInt("period_code")));
+            }
+        }
+        return periods;
+    }
+
+    private void rejectNewOverlap(Connection connection, long tableId, String replacedCourse, Set<Period> addedPeriods)
+            throws SQLException {
+        if (addedPeriods.isEmpty()) return;
+        var occupied = new HashMap<Period, String>();
+        String courses = """
+                SELECT s.course_name,c.weekday,c.period_code
+                FROM timetable_item i
+                JOIN course_section s ON s.course_code=i.course_code AND s.section_no=i.section_no
+                JOIN class_time c ON c.course_code=i.course_code AND c.section_no=i.section_no
+                WHERE i.timetable_id=? AND (? IS NULL OR i.course_code<>?)
+                ORDER BY i.course_code
+                """;
+        try (var statement = connection.prepareStatement(courses)) {
+            statement.setLong(1, tableId);
+            statement.setString(2, replacedCourse);
+            statement.setString(3, replacedCourse);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) {
+                    var period = new Period(result.getInt("weekday"), result.getInt("period_code"));
+                    occupied.putIfAbsent(period, result.getString("course_name"));
+                }
+            }
+        }
+        String events = """
+                SELECT e.name,t.weekday,t.start_period,t.end_period
+                FROM timetable_event e
+                JOIN timetable_event_time t ON t.timetable_id=e.timetable_id AND t.event_id=e.event_id
+                WHERE e.timetable_id=? ORDER BY e.event_id
+                """;
+        try (var statement = connection.prepareStatement(events)) {
+            statement.setLong(1, tableId);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) {
+                    int day = result.getInt("weekday");
+                    int end = result.getInt("end_period");
+                    for (int period = result.getInt("start_period"); period <= end; period++) {
+                        occupied.putIfAbsent(new Period(day, period), result.getString("name"));
+                    }
+                }
+            }
+        }
+        for (Period period : addedPeriods) {
+            String name = occupied.get(period);
+            if (name != null) {
+                throw new AppException(409, WEEKDAYS.get(period.day() - 1) + "요일 " + period.number()
+                        + "교시 · ‘" + name + "’과 시간이 겹칩니다.");
+            }
+        }
+    }
+
     private List<Table> tables(Connection connection, String studentId) throws SQLException {
         var tables = new LinkedHashMap<String, Table>();
-        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,i.course_code,i.section_no FROM timetable t"
+        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,t.allow_overlap,i.course_code,i.section_no FROM timetable t"
                 + " LEFT JOIN timetable_item i ON i.timetable_id=t.timetable_id WHERE t.student_id=? ORDER BY t.timetable_id,i.course_code")) {
             statement.setString(1, studentId);
             try (var result = statement.executeQuery()) {
@@ -249,7 +368,8 @@ public final class WorkspaceDao {
                     String id = Long.toString(result.getLong("timetable_id"));
                     Table table = tables.get(id);
                     if (table == null) {
-                        table = new Table(id, result.getString("name"), new ArrayList<>(), new ArrayList<>());
+                        table = new Table(id, result.getString("name"), result.getBoolean("allow_overlap"),
+                                new ArrayList<>(), new ArrayList<>());
                         tables.put(id, table);
                     }
                     String code = result.getString("course_code");
@@ -299,10 +419,21 @@ public final class WorkspaceDao {
         return codes;
     }
 
-    private String version(List<String> codes) {
+    private Integer loadMentoringCount(Connection connection, String studentId) throws SQLException {
+        try (var statement = connection.prepareStatement("SELECT mentoring_count FROM student WHERE student_id=?")) {
+            statement.setString(1, studentId);
+            try (var result = statement.executeQuery()) {
+                result.next();
+                return result.getObject("mentoring_count", Integer.class);
+            }
+        }
+    }
+
+    private String version(List<String> codes, Integer mentoringCount) {
         try {
+            String data = Objects.toString(mentoringCount, "") + "\n" + String.join("\n", codes);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(String.join("\n", codes).getBytes(StandardCharsets.UTF_8)));
+                    .digest(data.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException error) {
             throw new IllegalStateException(error);
         }

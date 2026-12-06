@@ -30,12 +30,14 @@
     let toastTimer;
     let pendingConfirm = null;
     let importRows = [];
+    let importMentoringCount = null;
     let uploadController = null;
     let studentId = "";
     let csrfToken = "";
     let sessionDeadline = 0;
     let mutationBusy = false;
-    let state = { tables: [], activeId: null, completed: [], completedVersion: "", hideCompleted: false };
+    let state = { tables: [], activeId: null, completed: [], completedVersion: "", hideCompleted: false,
+        mentoringCount: null, mentoringRequired: null };
 
     function readPreferences() {
         try { return JSON.parse(localStorage.getItem(preferencePrefix + studentId)) || {}; }
@@ -43,7 +45,8 @@
     }
 
     function currentTable() {
-        return state.tables.find(table => table.id === state.activeId) || { id: null, name: "", items: [], events: [] };
+        return state.tables.find(table => table.id === state.activeId)
+            || { id: null, name: "", allowOverlap: false, items: [], events: [] };
     }
 
     function keyOf(course) {
@@ -120,6 +123,8 @@
         state.tables = workspace.tables;
         state.completed = workspace.completed;
         state.completedVersion = workspace.completedVersion;
+        state.mentoringCount = workspace.mentoringCount;
+        state.mentoringRequired = workspace.mentoringRequired;
         state.activeId = workspace.tables.some(table => table.id === preferredId) ? preferredId : workspace.activeId;
     }
 
@@ -208,29 +213,37 @@
         return [...new Set(course.meetings.map(meeting => roomLabel(meeting.room)).filter(Boolean))].join(" · ");
     }
 
-    function filteredCourses() {
+    function filteredCourses(chosenCourses) {
         const query = byId("search").value.trim().toLocaleLowerCase("ko");
         const category = byId("category-filter").value;
         const year = byId("year-filter").value;
         const day = byId("day-filter").value;
         const credits = byId("credit-filter").value;
         const completed = new Set(state.completed);
+        const hideOverlap = byId("hide-overlap").checked;
+        const chosenCodes = new Set(chosenCourses.map(course => course.code));
+        const occupied = new Set(hideOverlap ? [...chosenCourses, ...manualEvents()].flatMap(entry =>
+            entry.meetings.flatMap(meeting => meeting.periods.map(period => meeting.day + ":" + period))) : []);
         let results = catalog.filter(course => {
             if (query && ![course.name, course.code, course.professor].some(value => value.toLocaleLowerCase("ko").includes(query))) return false;
             if (category && course.category !== category) return false;
             if (year && course.year !== Number(year) && course.year !== null) return false;
             if (day && !course.meetings.some(meeting => meeting.day === Number(day))) return false;
             if (credits !== "" && course.credits !== Number(credits)) return false;
-            return !state.hideCompleted || !completed.has(course.code);
+            if (state.hideCompleted && completed.has(course.code)) return false;
+            if (!hideOverlap) return true;
+            return course.offered && !chosenCodes.has(course.code) && !course.meetings.some(meeting =>
+                meeting.periods.some(period => occupied.has(meeting.day + ":" + period)));
         });
         if (nameSort) results = [...results].sort((a, b) => a.name.localeCompare(b.name, "ko") || a.section.localeCompare(b.section));
         return results;
     }
 
     function renderCatalog() {
-        const visible = filteredCourses();
+        const chosenCourses = selectedCourses();
+        const visible = filteredCourses(chosenCourses);
         const selected = new Set(currentTable().items);
-        const selectedCodes = new Set(selectedCourses().map(course => course.code));
+        const selectedCodes = new Set(chosenCourses.map(course => course.code));
         byId("course-rows").innerHTML = visible.map(course => {
             const key = keyOf(course);
             const added = selected.has(key);
@@ -264,6 +277,7 @@
         select.replaceChildren(...state.tables.map(table => new Option(table.name, table.id)));
         select.value = state.activeId;
         select.title = currentTable().name;
+        byId("allow-overlap").setAttribute("aria-checked", String(currentTable().allowOverlap));
     }
 
     function buildGrid() {
@@ -409,7 +423,12 @@
         byId("show-conflicts").textContent = "시간표가 " + conflicts.length + "개 교시에서 겹칩니다 · 확인";
         byId("completed-summary").hidden = state.completed.length === 0;
         byId("completed-summary").textContent = "이수 과목 " + state.completed.length + "개 등록";
-        byId("clear-completed").hidden = state.completed.length === 0;
+        byId("clear-completed").hidden = state.completed.length === 0 && state.mentoringCount === null;
+        const progress = byId("mentoring-progress");
+        progress.hidden = state.mentoringRequired === null;
+        progress.textContent = "진로멘토링 " + (state.mentoringCount === null ? "미등록"
+            : state.mentoringCount + "/" + state.mentoringRequired + "회");
+        progress.classList.toggle("complete", state.mentoringCount !== null && state.mentoringCount >= state.mentoringRequired);
     }
 
     function renderAll() {
@@ -623,8 +642,10 @@
         uploadController = new AbortController();
         const signal = uploadController.signal;
         byId("completed-preview").hidden = true;
+        byId("mentoring-preview").hidden = true;
         byId("apply-completed").disabled = true;
         importRows = [];
+        importMentoringCount = null;
         if (!/\.xlsx?$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
             byId("import-message").textContent = "5MB 이하의 .xls 또는 .xlsx 파일을 선택하세요.";
             return;
@@ -634,16 +655,24 @@
             const response = await fetchWithSession("completed-preview.jsp", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-CSRF-Token": csrfToken }, body: file, signal });
             if (response.status === 401) location.replace("login.jsp");
             const result = await response.json();
+            if (signal.aborted) return;
             if (!response.ok) throw new Error(result.message || "파일을 읽지 못했습니다.");
             importRows = result.rows;
+            importMentoringCount = result.mentoringCount;
             byId("completed-rows").innerHTML = importRows.map(row => `<tr><td><input type="checkbox" value="${escapeHtml(row.code)}" aria-label="${escapeHtml(row.name)} 제외 과목으로 선택" checked></td><td>${escapeHtml(row.code)}</td><td>${escapeHtml(row.name)}${row.repeated ? '<span class="course-meta">동일 학수번호의 수강 이력이 여러 건입니다</span>' : ""}</td></tr>`).join("");
             byId("import-count").textContent = "이수 과목 후보 " + importRows.length + "개";
             byId("select-all-completed").checked = true;
             byId("completed-preview").hidden = importRows.length === 0;
-            byId("apply-completed").disabled = importRows.length === 0;
+            const mentoring = byId("mentoring-preview");
+            mentoring.textContent = "진로멘토링 " + importMentoringCount + "/" + result.mentoringRequired + "회 · "
+                + (importMentoringCount >= result.mentoringRequired
+                    ? "등록하면 이수 과목 제외에 반영됩니다."
+                    : result.mentoringRequired + "회부터 이수 과목 제외에 반영됩니다.");
+            mentoring.hidden = false;
+            byId("apply-completed").disabled = false;
             byId("import-message").textContent = file.name + " · 수강 중 " + result.inProgress + "건 제외. 등록할 과목을 확인하세요.";
         } catch (error) {
-            if (error.name === "AbortError") return;
+            if (signal.aborted || error.name === "AbortError") return;
             byId("import-message").textContent = error.message || "파일을 읽지 못했습니다. 파일 형식을 확인하세요.";
         }
     }
@@ -656,10 +685,14 @@
             state.hideCompleted = event.target.checked;
             savePreferences();
             renderCatalog();
-            if (!state.completed.length && state.hideCompleted) toast("이수상황표를 등록하면 이수한 과목이 제외됩니다.");
+            if (!state.completed.length && state.mentoringCount === null && state.hideCompleted) {
+                toast("이수상황표를 등록하면 이수한 과목이 제외됩니다.");
+            }
         });
+        byId("hide-overlap").addEventListener("change", renderCatalog);
         byId("reset-filters").addEventListener("click", () => {
             for (const name of ["search", "category-filter", "year-filter", "day-filter", "credit-filter"]) byId(name).value = "";
+            byId("hide-overlap").checked = false;
             renderCatalog();
         });
         byId("sort-name").addEventListener("click", () => { nameSort = !nameSort; renderCatalog(); });
@@ -736,6 +769,17 @@
             byId("table-menu").hidden = !open;
             byId("table-menu-button").setAttribute("aria-expanded", String(open));
         });
+        byId("allow-overlap").addEventListener("click", async () => {
+            const table = currentTable();
+            const allowOverlap = !table.allowOverlap;
+            closeMenu();
+            const saved = await mutate("timetables/overlap", { id: table.id, allowOverlap }, table.id);
+            byId("table-menu-button").focus();
+            if (!saved) return;
+            if (allowOverlap) toast("이 시간표에 겹치는 시간도 추가할 수 있습니다.");
+            else if (!byId("conflict-notice").hidden) toast("기존 겹침은 유지되고, 새 겹침만 차단됩니다.");
+            else toast("이 시간표의 시간 겹침 허용을 껐습니다.");
+        });
         document.addEventListener("click", event => { if (!event.target.closest(".table-menu-wrap")) closeMenu(); });
         document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
         byId("name-form").addEventListener("submit", async event => {
@@ -785,11 +829,22 @@
         });
         byId("show-conflicts").addEventListener("click", () => {
             byId("course-dialog-title").textContent = "겹치는 시간";
-            byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts([...selectedCourses(), ...manualEvents()]).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + (course.manualId ? " (직접 추가)" : " " + course.section + "분반"))).join(" · ")}</li>`).join("") + '</ul><p class="subtle import-note">시간이 겹치는 상태에서도 시간표는 저장됩니다.</p>';
+            const overlapNote = currentTable().allowOverlap ? "이 시간표는 시간 겹침을 허용합니다."
+                : "기존 겹침은 유지되고, 새 겹침만 차단됩니다.";
+            byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts([...selectedCourses(), ...manualEvents()]).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + (course.manualId ? " (직접 추가)" : " " + course.section + "분반"))).join(" · ")}</li>`).join("") + `</ul><p class="subtle import-note">${overlapNote}</p>`;
             byId("course-dialog-actions").innerHTML = '<button type="button" class="button primary" data-close-dialog>확인</button>';
             byId("course-dialog").showModal();
         });
         byId("open-completed").addEventListener("click", () => byId("completed-dialog").showModal());
+        byId("completed-dialog").addEventListener("close", () => {
+            uploadController?.abort();
+            byId("completed-file").value = "";
+            byId("completed-preview").hidden = true;
+            byId("mentoring-preview").hidden = true;
+            byId("apply-completed").disabled = true;
+            byId("import-message").textContent = "";
+            importMentoringCount = null;
+        });
         byId("completed-file").addEventListener("change", event => readCompletedFile(event.target.files[0]));
         byId("select-all-completed").addEventListener("change", event => {
             byId("completed-rows").querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = event.target.checked; });
@@ -800,8 +855,9 @@
             byId("select-all-completed").indeterminate = inputs.some(input => input.checked) && !inputs.every(input => input.checked);
         });
         byId("apply-completed").addEventListener("click", async () => {
+            if (importMentoringCount === null) return;
             const codes = [...byId("completed-rows").querySelectorAll('input:checked')].map(input => input.value);
-            if (await mutate("completed", { codes, expectedVersion: state.completedVersion })) {
+            if (await mutate("completed", { codes, mentoringCount: importMentoringCount, expectedVersion: state.completedVersion })) {
                 state.hideCompleted = true;
                 byId("hide-completed").checked = true;
                 savePreferences();
@@ -811,7 +867,7 @@
             }
         });
         byId("clear-completed").addEventListener("click", async () => {
-            if (await mutate("completed", { codes: [], expectedVersion: state.completedVersion })) {
+            if (await mutate("completed", { codes: [], mentoringCount: null, expectedVersion: state.completedVersion })) {
                 byId("completed-dialog").close();
                 toast("이수 과목 제외 목록을 해제했습니다.");
             }
@@ -853,7 +909,7 @@
             byId("student-summary").title = studentId + " · " + session.user.major;
             const [data, workspace] = await Promise.all([requestApi("catalog"), requestApi("workspace")]);
             const preferences = readPreferences();
-            state.hideCompleted = preferences.hideCompleted ?? workspace.completed.length > 0;
+            state.hideCompleted = preferences.hideCompleted ?? (workspace.completed.length > 0 || workspace.mentoringCount !== null);
             byId("hide-completed").checked = state.hideCompleted;
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;

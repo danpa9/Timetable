@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=catalog-layout-1">
-    <script src="assets/timetable.js?v=catalog-layout-1" defer></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=overlap-1">
+    <script src="assets/timetable.js?v=overlap-1" defer></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -35,9 +35,12 @@
             </div>
             <span id="completed-summary" class="completed-summary" hidden></span>
             <a href="admin.jsp" class="text-button admin-link" id="admin-link" hidden>개설강좌 관리</a>
-            <button class="button secondary upload-button" id="open-completed" type="button" disabled>
-                <span class="document-icon" aria-hidden="true"></span>이수상황표 등록
-            </button>
+            <div class="completed-controls">
+                <span id="mentoring-progress" class="mentoring-progress" aria-live="polite" hidden></span>
+                <button class="button secondary upload-button" id="open-completed" type="button" disabled>
+                    <span class="document-icon" aria-hidden="true"></span>이수상황표 등록
+                </button>
+            </div>
             <button class="text-button logout-button" id="logout" type="button" disabled>로그아웃</button>
         </div>
     </header>
@@ -54,6 +57,7 @@
             <label class="filter-field"><span>학점</span><select id="credit-filter"><option value="">전체</option><option value="0">0학점</option><option value="1">1학점</option><option value="2">2학점</option><option value="3">3학점</option></select></label>
             <div class="filter-end">
                 <label class="toggle-label"><input id="hide-completed" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
+                <label class="toggle-label" title="현재 시간표와 교시가 겹치거나 이미 담은 과목의 분반을 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>겹치지 않는 강좌만</span></label>
                 <button class="text-button" id="reset-filters" type="button">초기화</button>
             </div>
         </section>
@@ -91,8 +95,12 @@
                         <div class="credit-total" id="credit-summary"><strong id="total-credits">0</strong><span>학점</span></div>
                         <button class="new-table-button" id="new-timetable" type="button" aria-label="새 시간표 만들기" disabled><span aria-hidden="true">+</span><span>새 시간표</span></button>
                         <div class="table-menu-wrap">
-                            <button id="table-menu-button" class="icon-button" type="button" aria-label="시간표 관리" aria-haspopup="true" aria-expanded="false" disabled>⋯</button>
-                            <div id="table-menu" class="table-menu" hidden><button type="button" id="rename-timetable">이름 변경</button><button type="button" id="delete-timetable" class="danger-text">시간표 삭제</button></div>
+                            <button id="table-menu-button" class="icon-button" type="button" aria-label="시간표 관리" aria-controls="table-menu" aria-expanded="false" disabled>⋯</button>
+                            <div id="table-menu" class="table-menu" hidden>
+                                <button type="button" id="allow-overlap" class="table-overlap" role="switch" aria-checked="false">시간 겹침 허용<span class="toggle-track" aria-hidden="true"></span></button>
+                                <button type="button" id="rename-timetable">이름 변경</button>
+                                <button type="button" id="delete-timetable" class="danger-text">시간표 삭제</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -162,6 +170,7 @@
         <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="subtle">이수한 과목을 확인하고 강좌 목록에서 제외하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
         <label class="upload-zone" id="upload-zone"><span class="document-icon large" aria-hidden="true"></span><strong>이수상황표 엑셀 파일 선택</strong><span class="subtle">.xls 또는 .xlsx · 최대 5MB</span><input id="completed-file" type="file" accept=".xls,.xlsx" class="sr-only"></label>
         <p id="import-message" class="import-message" role="status"></p>
+        <p class="mentoring-preview" id="mentoring-preview" hidden></p>
         <div id="completed-preview" hidden><div class="import-summary"><label><input type="checkbox" id="select-all-completed" checked> 전체 선택</label><span id="import-count"></span></div><div class="import-scroll"><table class="import-table"><thead><tr><th>선택</th><th>학수번호</th><th>과목명</th></tr></thead><tbody id="completed-rows"></tbody></table></div><p class="subtle import-note">반복 수강할 과목은 체크를 해제하세요. 선택한 학수번호의 모든 분반을 숨깁니다.</p></div>
         <p class="subtle import-note">등록 내용은 로그인한 학생의 이수 목록으로 저장됩니다.</p>
         <div class="dialog-actions"><button class="text-button danger-text" id="clear-completed" type="button" hidden>등록 해제</button><span class="action-spacer"></span><button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button primary" id="apply-completed" disabled>선택한 과목 등록</button></div>

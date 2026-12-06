@@ -81,13 +81,19 @@ public final class ApiServlet extends HttpServlet {
                 case "/timetables/rename" -> workspaces.rename(studentId(request), tableId(body),
                         text(body, "name", 40), text(body, "expectedName", 40));
                 case "/timetables/delete" -> workspaces.delete(studentId(request), tableId(body));
+                case "/timetables/overlap" -> workspaces.setOverlapPermission(studentId(request), tableId(body),
+                        booleanValue(body, "allowOverlap"));
                 case "/items/select" -> workspaces.selectCourse(studentId(request), tableId(body),
                         text(body, "code", 32), text(body, "section", 16), optionalText(body, "expectedSection", 16));
                 case "/items/remove" -> workspaces.removeCourse(studentId(request), tableId(body),
                         text(body, "code", 32), text(body, "expectedSection", 16));
                 case "/events/add" -> workspaces.addEvent(studentId(request), tableId(body), manualEvent(body));
                 case "/events/remove" -> workspaces.removeEvent(studentId(request), tableId(body), eventId(body));
-                case "/completed" -> workspaces.saveCompleted(studentId(request), codes(body), text(body, "expectedVersion", 64));
+                case "/completed" -> {
+                    List<String> codes = codes(body);
+                    yield workspaces.saveCompleted(studentId(request), codes, mentoringCount(body, codes.isEmpty()),
+                            text(body, "expectedVersion", 64));
+                }
                 default -> throw new AppException(404, "요청한 기능을 찾을 수 없습니다.");
             };
             Json.send(response, 200, result);
@@ -218,6 +224,14 @@ public final class ApiServlet extends HttpServlet {
         return id;
     }
 
+    private boolean booleanValue(JsonObject body, String key) {
+        var value = body.get(key);
+        if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) {
+            return value.getAsBoolean();
+        }
+        throw new AppException(400, "시간 겹침 허용 설정을 확인하세요.");
+    }
+
     private ManualEvent manualEvent(JsonObject body) {
         return new ManualEvent(eventId(body), text(body, "name", 120),
                 optionalText(body, "classroom", 120), optionalText(body, "professor", 80),
@@ -288,5 +302,17 @@ public final class ApiServlet extends HttpServlet {
             codes.add(text(item, "code", 32));
         }
         return codes;
+    }
+
+    private Integer mentoringCount(JsonObject body, boolean emptyCodes) {
+        var value = body.get("mentoringCount");
+        if (value != null) {
+            if (emptyCodes && value.isJsonNull()) return null;
+            if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                    && value.getAsString().matches("0|[1-9][0-9]{0,6}")) {
+                return value.getAsInt();
+            }
+        }
+        throw new AppException(400, "이수상황표의 진로멘토링 횟수를 확인하세요. 화면을 새로고침한 뒤 다시 등록하세요.");
     }
 }
