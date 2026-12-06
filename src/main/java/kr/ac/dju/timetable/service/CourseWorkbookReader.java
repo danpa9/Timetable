@@ -4,13 +4,25 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
-import kr.ac.dju.timetable.dao.CatalogDao;
-import kr.ac.dju.timetable.dao.CatalogDao.*;
+import kr.ac.dju.timetable.dao.CatalogDao.Catalog;
+import kr.ac.dju.timetable.dao.CatalogDao.Course;
+import kr.ac.dju.timetable.dao.CatalogDao.Meeting;
 import org.apache.poi.ss.usermodel.*;
 
 public final class CourseWorkbookReader {
     public record Issue(String level, int row, String message) {}
-    public record Result(Catalog catalog, String sheet, int headerRow, List<Issue> issues, int errorCount, int warningCount) {}
+    public record SectionKey(String code, String section) {}
+    public record SourceFields(
+            String category, String credits, String offered, String canceled, String timetable, String targetYear,
+            String offeringCollege, String offeringDepartment, String offeringMajor, String gradeEvaluation,
+            String lectureType, String teamTeachingFlag, String coreCompetency, String deliveryType,
+            String passFlag, String teachingFlag, String audienceType, String area, String subarea,
+            String detailArea, String remarks, String syllabusFlag) {}
+    public record Result(Catalog catalog, String sheet, int headerRow, List<Issue> issues, int errorCount,
+                         int warningCount, Map<SectionKey, SourceFields> sourceBySection) {}
+
+    private static final int COLUMN_LIMIT = 150;
+    private static final Pattern HEADER_WHITESPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern MEETING = Pattern.compile("([월화수목금토일])(?:요일)?\\(([^)]*)\\)");
     private final List<Issue> issues = new ArrayList<>();
     private int errors, warnings;
@@ -22,20 +34,26 @@ public final class CourseWorkbookReader {
             Sheet sheet = workbook.getSheetAt(0);
             if (sheet.getLastRowNum() > 10_000) throw new AppException(400, "첫 시트는 10,000행 이하로 준비하세요.");
             DataFormatter formatter = new DataFormatter(Locale.KOREA);
+            formatter.setUseCachedValuesForFormulaCells(true);
             Map<String, Integer> columns = new HashMap<>();
             int header = -1;
             for (int i = 0; i <= Math.min(10, sheet.getLastRowNum()); i++) {
                 Map<String, Integer> found = headings(formatter, sheet.getRow(i));
                 if (found.keySet().containsAll(List.of("code", "section", "name", "credits", "time", "offered"))) {
-                    columns.putAll(found); header = i;
-                    // 학교 양식은 교수명·학년 등이 두 번째 제목 행에 있습니다.
-                    if (i < sheet.getLastRowNum()) headings(formatter, sheet.getRow(i + 1)).forEach(columns::putIfAbsent);
+                    columns.putAll(found);
+                    header = i;
+                    Row second = sheet.getRow(i + 1);
+                    if (!hasCourseIdentity(formatter, second, columns)) {
+                        headings(formatter, second).forEach(columns::putIfAbsent);
+                        mergedHeadings(formatter, sheet, i, columns);
+                    }
                     break;
                 }
             }
             if (header < 0) throw new AppException(400, "첫 11행에서 학수번호·분반·과목명·학점·시간표·개설구분 제목을 찾지 못했습니다.");
             List<Course> courses = new ArrayList<>();
-            Set<String> keys = new HashSet<>();
+            Set<SectionKey> keys = new HashSet<>();
+            Map<SectionKey, SourceFields> sourceBySection = new HashMap<>();
             int maxPeriod = 9;
             for (int i = header + 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
@@ -46,32 +64,36 @@ public final class CourseWorkbookReader {
                 try {
                     identifier(code, 32, "학수번호"); identifier(section, 16, "분반");
                     text(name, 120, "과목명", true);
-                    if (!keys.add(code + ":" + section)) throw new IllegalArgumentException("학수번호와 분반이 중복됩니다: " + code + " / " + section);
+                    SectionKey key = new SectionKey(code, section);
+                    if (!keys.add(key)) throw new IllegalArgumentException("학수번호와 분반이 중복됩니다: " + code + " / " + section);
+                    SourceFields source = sourceFields(formatter, row, columns);
                     String professor = value(formatter, row, columns, "professor");
-                    String category = value(formatter, row, columns, "category").replaceAll("\\s+", "");
+                    String category = source.category().strip().replaceAll("\\s+", "");
                     text(professor, 80, "교수", false); text(category, 30, "이수구분", false);
-                    String creditText = value(formatter, row, columns, "credits");
+                    String creditText = source.credits().strip();
                     if (!creditText.matches("[0-9]{1,3}(\\.[0-9])?")) throw new IllegalArgumentException("학점은 0~999.9 범위의 숫자로 입력하세요.");
                     BigDecimal credits = new BigDecimal(creditText);
-                    String year = value(formatter, row, columns, "year").replace("학년", "").strip();
+                    String year = source.targetYear().replace("학년", "").strip();
                     Integer targetYear = null;
                     if (!year.isEmpty() && !Set.of("전체", "전", "전체학년").contains(year)) {
                         if (!year.matches("[1-6]")) throw new IllegalArgumentException("학년은 1~6 또는 전체로 입력하세요.");
                         targetYear = Integer.valueOf(year);
                     }
-                    boolean offered = offered(value(formatter, row, columns, "offered"));
-                    if (!value(formatter, row, columns, "canceled").isEmpty()) offered = false;
-                    List<Meeting> meetings = meetings(value(formatter, row, columns, "time"));
+                    boolean offered = offered(source.offered().strip());
+                    if (!source.canceled().isBlank()) offered = false;
+                    List<Meeting> meetings = meetings(source.timetable().strip());
                     if (meetings.isEmpty()) issue("warning", i + 1, code + " / " + section + ": 수업 시간이 미정입니다. 시간표에는 블록 없이 학점만 반영됩니다.");
                     if (professor.isEmpty()) issue("warning", i + 1, code + " / " + section + ": 담당 교수가 비어 있습니다.");
                     for (Meeting meeting : meetings) for (int period : meeting.periods()) maxPeriod = Math.max(maxPeriod, period);
                     courses.add(new Course(code, section, name, professor, credits, targetYear, category, offered, meetings));
+                    sourceBySection.put(key, source);
                 } catch (IllegalArgumentException error) { issue("error", i + 1, error.getMessage()); }
                 if (courses.size() > 5_000) throw new AppException(400, "한 번에 5,000개 분반까지 등록할 수 있습니다.");
             }
             if (courses.isEmpty()) issue("error", header + 1, "등록할 강좌가 없습니다.");
             courses.sort(Comparator.comparing(Course::code).thenComparing(Course::section));
-            return new Result(new Catalog(courses, maxPeriod), sheet.getSheetName(), header + 1, List.copyOf(issues), errors, warnings);
+            return new Result(new Catalog(courses, maxPeriod), sheet.getSheetName(), header + 1, List.copyOf(issues),
+                    errors, warnings, Map.copyOf(sourceBySection));
         } catch (AppException error) { throw error; }
         catch (Exception error) { throw new AppException(400, "엑셀을 읽지 못했습니다. 암호가 없는 .xls 또는 .xlsx 파일을 선택하세요."); }
     }
@@ -79,9 +101,8 @@ public final class CourseWorkbookReader {
     private Map<String, Integer> headings(DataFormatter formatter, Row row) {
         Map<String, Integer> found = new HashMap<>();
         if (row == null) return found;
-        for (int col = 0; col < Math.min(row.getLastCellNum(), 150); col++) {
-            String text = formatter.formatCellValue(row.getCell(col)).replaceAll("\\s+", "");
-            String key = switch (text) {
+        for (int col = 0; col < Math.min(row.getLastCellNum(), COLUMN_LIMIT); col++) {
+            String key = switch (heading(formatter, row, col)) {
                 case "학수번호" -> "code";
                 case "분반" -> "section";
                 case "과목명", "강좌명" -> "name";
@@ -92,6 +113,22 @@ public final class CourseWorkbookReader {
                 case "학년", "대상학년", "이수학년" -> "year";
                 case "이수구분" -> "category";
                 case "폐강일자" -> "canceled";
+                case "개설대학" -> "offeringCollege";
+                case "개설학부(과)" -> "offeringDepartment";
+                case "개설학과(전공)" -> "offeringMajor";
+                case "성적평가구분" -> "gradeEvaluation";
+                case "강의평가유형" -> "lectureType";
+                case "팀티칭여부" -> "teamTeachingFlag";
+                case "핵심역량" -> "coreCompetency";
+                case "수업진행구분" -> "deliveryType";
+                case "패스과목여부" -> "passFlag";
+                case "교직과목여부" -> "teachingFlag";
+                case "수강대상구분" -> "audienceType";
+                case "교양/전공대영역" -> "area";
+                case "교양/전공소영역" -> "subarea";
+                case "세부영역" -> "detailArea";
+                case "비고" -> "remarks";
+                case "강의계획서" -> "syllabusFlag";
                 default -> null;
             };
             if (key != null) found.put(key, col);
@@ -99,9 +136,74 @@ public final class CourseWorkbookReader {
         return found;
     }
 
+    private void mergedHeadings(DataFormatter formatter, Sheet sheet, int header, Map<String, Integer> columns) {
+        Row first = sheet.getRow(header);
+        Row second = sheet.getRow(header + 1);
+        for (var merge : sheet.getMergedRegions()) {
+            int start = merge.getFirstColumn();
+            int last = Math.min(merge.getLastColumn(), COLUMN_LIMIT - 1);
+            if (merge.getFirstRow() != header || start >= last) continue;
+
+            String label = heading(formatter, first, start);
+            if (label.equals("교양/전공소영역")) {
+                columns.putIfAbsent("detailArea", start + 1);
+            } else if (label.equals("개설학과정보") && merge.getLastRow() == header) {
+                for (int col = start; col <= last; col++) {
+                    String key = switch (heading(formatter, second, col)) {
+                        case "대학" -> "offeringCollege";
+                        case "학부(과)" -> "offeringDepartment";
+                        case "학과(전공)" -> "offeringMajor";
+                        default -> null;
+                    };
+                    if (key != null) columns.putIfAbsent(key, col);
+                }
+            }
+        }
+    }
+
+    private boolean hasCourseIdentity(DataFormatter formatter, Row row, Map<String, Integer> columns) {
+        return !value(formatter, row, columns, "code").isEmpty()
+                || !value(formatter, row, columns, "section").isEmpty()
+                || !value(formatter, row, columns, "name").isEmpty();
+    }
+
+    private String heading(DataFormatter formatter, Row row, int column) {
+        return HEADER_WHITESPACE.matcher(rawValue(formatter, row, column)).replaceAll("");
+    }
+
+    private SourceFields sourceFields(DataFormatter formatter, Row row, Map<String, Integer> columns) {
+        return new SourceFields(
+                rawValue(formatter, row, columns.get("category")),
+                rawValue(formatter, row, columns.get("credits")),
+                rawValue(formatter, row, columns.get("offered")),
+                rawValue(formatter, row, columns.get("canceled")),
+                rawValue(formatter, row, columns.get("time")),
+                rawValue(formatter, row, columns.get("year")),
+                rawValue(formatter, row, columns.get("offeringCollege")),
+                rawValue(formatter, row, columns.get("offeringDepartment")),
+                rawValue(formatter, row, columns.get("offeringMajor")),
+                rawValue(formatter, row, columns.get("gradeEvaluation")),
+                rawValue(formatter, row, columns.get("lectureType")),
+                rawValue(formatter, row, columns.get("teamTeachingFlag")),
+                rawValue(formatter, row, columns.get("coreCompetency")),
+                rawValue(formatter, row, columns.get("deliveryType")),
+                rawValue(formatter, row, columns.get("passFlag")),
+                rawValue(formatter, row, columns.get("teachingFlag")),
+                rawValue(formatter, row, columns.get("audienceType")),
+                rawValue(formatter, row, columns.get("area")),
+                rawValue(formatter, row, columns.get("subarea")),
+                rawValue(formatter, row, columns.get("detailArea")),
+                rawValue(formatter, row, columns.get("remarks")),
+                rawValue(formatter, row, columns.get("syllabusFlag")));
+    }
+
     private String value(DataFormatter formatter, Row row, Map<String, Integer> columns, String key) {
-        Integer column = columns.get(key);
-        return row == null || column == null ? "" : formatter.formatCellValue(row.getCell(column)).strip();
+        return rawValue(formatter, row, columns.get(key)).strip();
+    }
+
+    private String rawValue(DataFormatter formatter, Row row, Integer column) {
+        if (row == null || column == null) return "";
+        return formatter.formatCellValue(row.getCell(column));
     }
     private void identifier(String value, int max, String label) {
         if (value.isEmpty() || value.length() > max || !value.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException(label + "는 영문·숫자·밑줄·하이픈으로 입력하세요.");
