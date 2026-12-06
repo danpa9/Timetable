@@ -1,0 +1,442 @@
+[
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI소프트웨어학부",
+    "major": ""
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI소프트웨어학부",
+    "major": "디지털금융(핀테크)전공"
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI소프트웨어학부",
+    "major": "빅데이터전공"
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI소프트웨어학부",
+    "major": "스마트모빌리티전공"
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI소프트웨어학부",
+    "major": "인공지능전공"
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "AI융합학과",
+    "major": ""
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "빅데이터인공지능학과",
+    "major": ""
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "정보보안학과",
+    "major": ""
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "정보통신공학과",
+    "major": ""
+  },
+  {
+    "college": "SW융합대학",
+    "departmentName": "컴퓨터공학과",
+    "major": ""
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "경영학부",
+    "major": ""
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "경영학부",
+    "major": "경영학전공"
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "경영학부",
+    "major": "회계학전공"
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "글로벌비즈니스학부",
+    "major": "비즈니스중국어학과"
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "물류통상학과",
+    "major": ""
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "비즈니스영어학과",
+    "major": ""
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "비즈니스일본어학과",
+    "major": ""
+  },
+  {
+    "college": "경영대학",
+    "departmentName": "산업ㆍ광고심리학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "IT소프트웨어공학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "건축공학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "반도체공학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "소방방재학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "에너지신소재공학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "재난안전공학과",
+    "major": ""
+  },
+  {
+    "college": "공과대학",
+    "departmentName": "토목환경공학과",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "건축학과(4)",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "건축학과(5)",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "공연예술영상콘텐츠학과",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "뷰티디자인학과",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "웹툰애니메이션학과",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "커뮤니케이션디자인학과",
+    "major": ""
+  },
+  {
+    "college": "디자인ㆍ아트대학",
+    "departmentName": "패션디자인ㆍ비즈니스학과",
+    "major": ""
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "공동체혁신융합학과",
+    "major": ""
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "디지털신기술융합학부",
+    "major": "바이오헬스데이터전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "디지털신기술융합학부",
+    "major": "바이오헬스디바이스전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "디지털신기술융합학부",
+    "major": "바이오헬스디자인전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "디지털신기술융합학부",
+    "major": "바이오헬스인공지능전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "디지털신기술융합학부",
+    "major": "바이오헬스첨단바이오테크전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "국방 AI전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "데이터과학경영전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "도시재생전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "범죄수사학전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "범죄심리학전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "세계문학전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "안보융합학전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "지능형반도체전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "지역문화코디네이터전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "한국언어문화전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "융복합학부",
+    "major": "휴먼헬스케어전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "자유전공학부",
+    "major": ""
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "전략산업융합학부",
+    "major": "미래모빌리티융합전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "전략산업융합학부",
+    "major": "바이오헬스융합전공"
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "지능IoT학과",
+    "major": ""
+  },
+  {
+    "college": "미래인재융합대학",
+    "departmentName": "창업학부",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "간호학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "디지털헬스케어학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "물리치료학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "보건의료경영학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "스포츠건강재활학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "스포츠운동과학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "식품영양학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "응급구조학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "임상병리학과",
+    "major": ""
+  },
+  {
+    "college": "보건의료과학대학",
+    "departmentName": "화장품학과",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "경찰학과",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "군사학과",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "법ㆍ행정학부",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "법ㆍ행정학부",
+    "major": "법학전공"
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "법ㆍ행정학부",
+    "major": "행정학전공"
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "사회복지학과",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "상담학과",
+    "major": ""
+  },
+  {
+    "college": "사회과학대학",
+    "departmentName": "중등특수교육과",
+    "major": ""
+  },
+  {
+    "college": "한의과대학",
+    "departmentName": "한의예과",
+    "major": ""
+  },
+  {
+    "college": "한의과대학",
+    "departmentName": "한의학과",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "PPE(정치ㆍ경제ㆍ철학)전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "경제학전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "국어국문창작학전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "글로벌문화콘텐츠학전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "생명과학전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "역사문화학전공",
+    "major": ""
+  },
+  {
+    "college": "혜화리버럴아츠칼리지",
+    "departmentName": "혜화리버럴아츠칼리지대학",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "반려동물학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "상담심리학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "서예미술학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "스포츠과학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "지식경영학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "케어복지학과",
+    "major": ""
+  },
+  {
+    "college": "혜화커뮤니티칼리지",
+    "departmentName": "파크골프학과",
+    "major": ""
+  }
+]

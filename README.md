@@ -5,10 +5,10 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
 ## 실행 방법
 
 1. JDK 25 이상, Maven, Tomcat 10.1, MySQL 8을 준비합니다.
-2. 새 MySQL 서버에서는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에서는 `db/03_add_timetable_events.sql`, `db/04_add_mentoring_count.sql`, `db/05_add_timetable_overlap.sql`, `db/06_add_catalog_metadata.sql`을 순서대로 실행합니다. `student.role`이 없는 이전 DB를 옮기는 경우에는 `db/02_add_admin_role.sql`도 실행합니다.
+2. 새 MySQL 서버에서는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에서는 `db/03_add_timetable_events.sql`, `db/04_add_mentoring_count.sql`, `db/05_add_timetable_overlap.sql`, `db/06_add_catalog_metadata.sql`, `db/07_add_course_source_values.sql`을 순서대로 실행합니다. `student.role`이 없는 이전 DB를 옮기는 경우에는 `db/02_add_admin_role.sql`도 실행합니다.
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
-5. 페이지에서 회원가입합니다. 개설 분반 테이블이 비어 있는 경우 앱이 프로젝트에 포함된 초기 강좌를 등록합니다.
+5. 페이지에서 회원가입합니다. 앱은 빈 개설 분반 테이블에 초기 전공 강좌를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다.
 
 ## 직접 일정과 교시
 

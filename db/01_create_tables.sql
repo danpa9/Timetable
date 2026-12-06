@@ -50,6 +50,11 @@ CREATE TABLE IF NOT EXISTS course_section (
     team_teaching_flag VARCHAR(30) NULL,
     core_competency TEXT NULL,
     syllabus_flag VARCHAR(30) NULL,
+    source_credits VARCHAR(120) NULL,
+    source_offered VARCHAR(120) NULL,
+    source_canceled VARCHAR(120) NULL,
+    source_timetable TEXT NULL,
+    source_target_year VARCHAR(120) NULL,
     PRIMARY KEY (course_code, section_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
