@@ -12,7 +12,17 @@ CREATE TABLE IF NOT EXISTS student (
     major VARCHAR(120) NOT NULL,
     role ENUM('STUDENT','ADMIN') NOT NULL DEFAULT 'STUDENT',
     mentoring_count INT UNSIGNED DEFAULT NULL,
+    college VARCHAR(120) NULL,
+    department_name VARCHAR(120) NULL,
     PRIMARY KEY (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Store offering departments across terms. An empty major represents a department without a separate major.
+CREATE TABLE IF NOT EXISTS department (
+    college VARCHAR(120) NOT NULL,
+    department_name VARCHAR(120) NOT NULL,
+    major VARCHAR(120) NOT NULL DEFAULT '',
+    PRIMARY KEY (college, department_name, major)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS course_section (
@@ -24,6 +34,22 @@ CREATE TABLE IF NOT EXISTS course_section (
     is_offered BOOLEAN NOT NULL,
     target_year SMALLINT,
     category VARCHAR(30),
+    teaching_flag VARCHAR(30) NULL,
+    offering_college VARCHAR(120) NULL,
+    offering_department VARCHAR(120) NULL,
+    offering_major VARCHAR(120) NULL,
+    grade_evaluation VARCHAR(60) NULL,
+    pass_flag VARCHAR(30) NULL,
+    lecture_type VARCHAR(60) NULL,
+    delivery_type VARCHAR(60) NULL,
+    audience_type VARCHAR(60) NULL,
+    area VARCHAR(120) NULL,
+    subarea VARCHAR(120) NULL,
+    detail_area VARCHAR(120) NULL,
+    remarks TEXT NULL,
+    team_teaching_flag VARCHAR(30) NULL,
+    core_competency TEXT NULL,
+    syllabus_flag VARCHAR(30) NULL,
     PRIMARY KEY (course_code, section_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

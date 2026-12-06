@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=overlap-1">
-    <script src="assets/timetable.js?v=overlap-1" defer></script>
+    <script src="assets/timetable.js?v=zero-period-1" defer></script>
 </head>
 <body>
     <header class="app-header timetable-header">

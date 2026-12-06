@@ -4,6 +4,7 @@
     const preferencePrefix = "dju.timetable.preferences.";
     const days = ["월", "화", "수", "목", "금", "토", "일"];
     const periodHours = [
+        ["08:00", "09:00"],
         ["09:00", "10:00"], ["10:00", "11:00"], ["11:00", "12:00"],
         ["12:00", "13:00"], ["13:00", "14:00"], ["14:00", "15:00"],
         ["15:00", "16:00"], ["16:00", "17:00"], ["17:00", "18:00"]
@@ -19,9 +20,10 @@
     let catalog = [];
     let coursesByKey = new Map();
     let colors = new Map();
-    let catalogPeriodCount = 9;
+    let catalogLastPeriod = 9;
     let catalogDayCount = 5;
-    let periodCount = 9;
+    let firstPeriod = 1;
+    let lastPeriod = 9;
     let dayCount = 5;
     let eventDraftId = "";
     let nameMode = "create";
@@ -194,8 +196,8 @@
     }
 
     function clockRange(start, end) {
-        const startTime = periodHours[start - 1]?.[0];
-        const endTime = periodHours[end - 1]?.[1];
+        const startTime = periodHours[start]?.[0];
+        const endTime = periodHours[end]?.[1];
         return startTime && endTime ? startTime + "–" + endTime : "";
     }
 
@@ -283,29 +285,34 @@
     function buildGrid() {
         byId("week-grid").style.setProperty("--day-count", dayCount);
         document.documentElement.style.setProperty("--day-count", dayCount);
-        document.documentElement.style.setProperty("--period-count", periodCount);
+        document.documentElement.style.setProperty("--period-count", lastPeriod - firstPeriod + 1);
         let html = '<div class="week-corner">교시</div>';
         for (let day = 0; day < dayCount; day++) html += `<div class="week-day">${days[day]}</div>`;
-        for (let period = 1; period <= periodCount; period++) {
-            const clock = periodHours[period - 1]?.[0];
-            html += `<div class="week-period"><span>${period}교시</span>${clock ? `<time datetime="${clock}">${clock}</time>` : ""}</div>`;
+        for (let period = firstPeriod; period <= lastPeriod; period++) {
+            const clock = periodHours[period]?.[0];
+            html += `<div class="week-period"><span>${period}교시</span>${clock ? `<time datetime="${clock}" title="${clockRange(period, period)}">${clock}</time>` : ""}</div>`;
             for (let day = 0; day < dayCount; day++) html += `<div class="week-cell ${day === dayCount - 1 ? "last-day" : ""}"></div>`;
         }
         byId("week-grid").innerHTML = html;
     }
 
-    function fitGridToSchedule() {
+    function fitGridToSchedule(entries) {
         let nextDayCount = catalogDayCount;
-        let nextPeriodCount = catalogPeriodCount;
-        for (const event of currentTable().events || []) {
-            for (const time of event.times) {
-                nextDayCount = Math.max(nextDayCount, time.day);
-                nextPeriodCount = Math.max(nextPeriodCount, time.end);
+        let nextFirstPeriod = 1;
+        let nextLastPeriod = catalogLastPeriod;
+        for (const entry of entries) {
+            for (const meeting of entry.meetings) {
+                nextDayCount = Math.max(nextDayCount, meeting.day);
+                for (const period of meeting.periods) {
+                    nextFirstPeriod = Math.min(nextFirstPeriod, period);
+                    nextLastPeriod = Math.max(nextLastPeriod, period);
+                }
             }
         }
-        if (dayCount === nextDayCount && periodCount === nextPeriodCount) return;
+        if (dayCount === nextDayCount && firstPeriod === nextFirstPeriod && lastPeriod === nextLastPeriod) return;
         dayCount = nextDayCount;
-        periodCount = nextPeriodCount;
+        firstPeriod = nextFirstPeriod;
+        lastPeriod = nextLastPeriod;
         buildGrid();
     }
 
@@ -351,7 +358,7 @@
     function findConflicts(courses) {
         const conflicts = [];
         for (let day = 1; day <= dayCount; day++) {
-            for (let period = 1; period <= periodCount; period++) {
+            for (let period = firstPeriod; period <= lastPeriod; period++) {
                 const matches = courses.filter(course => course.meetings.some(meeting => meeting.day === day && meeting.periods.includes(period)));
                 if (matches.length > 1) conflicts.push({ day, period, courses: matches });
             }
@@ -360,11 +367,14 @@
     }
 
     function renderWeek(previewCourse = null) {
-        let courses = [...selectedCourses(), ...manualEvents()];
+        const entries = [...selectedCourses(), ...manualEvents()];
+        let courses = entries;
         if (previewCourse && !currentTable().items.includes(keyOf(previewCourse))) {
-            courses = courses.filter(course => course.code !== previewCourse.code);
+            courses = entries.filter(course => course.code !== previewCourse.code);
             courses.push(previewCourse);
         } else previewCourse = null;
+        fitGridToSchedule(previewCourse ? [...entries, previewCourse] : entries);
+        const periodRows = lastPeriod - firstPeriod + 1;
         let html = "";
         for (let day = 1; day <= dayCount; day++) {
             const events = arrangeEvents(courses.flatMap(course => courseEvents(course, day)));
@@ -374,7 +384,7 @@
                 const preview = previewCourse === course;
                 const length = event.end - event.start + 1;
                 const color = course.manualId ? palette[parseInt(course.manualId.slice(0, 8), 16) % palette.length] : colors.get(course.code);
-                const style = `top:calc(${(event.start - 1) / periodCount * 100}% + 2px);height:calc(${length / periodCount * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);background:${color}`;
+                const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 2px);height:calc(${length / periodRows * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);background:${color}`;
                 const label = course.name + (course.manualId ? " · 직접 추가" : " " + course.section + "분반");
                 const time = eventTimeLabel({ day, start: event.start, end: event.end });
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
@@ -435,7 +445,6 @@
         previewKey = null;
         renderTimetableSelect();
         renderCatalog();
-        fitGridToSchedule();
         renderWeek();
         renderUntimedEvents();
         renderSummary();
@@ -508,8 +517,9 @@
         row.className = "event-time-row";
         const weekdayOptions = days.map((day, index) => `<option value="${index + 1}">${day}요일</option>`).join("");
         const periodOptions = Array.from({ length: maxEventPeriod }, (_, index) => {
-            const clock = periodHours[index]?.[0];
-            return `<option value="${index + 1}">${index + 1}교시${clock ? " (" + clock + ")" : ""}</option>`;
+            const period = index + 1;
+            const clock = periodHours[period]?.[0];
+            return `<option value="${period}">${period}교시${clock ? " (" + clock + ")" : ""}</option>`;
         }).join("");
         row.innerHTML = `<legend></legend><div class="event-time-grid">
             <label><span class="field-label">요일</span><select class="text-input" data-time="day" required><option value="">선택</option>${weekdayOptions}</select></label>
@@ -914,7 +924,7 @@
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
-            catalogPeriodCount = Math.max(9, data.maxPeriod);
+            catalogLastPeriod = Math.max(9, data.maxPeriod);
             catalogDayCount = catalog.some(course => course.meetings.some(meeting => meeting.day > 5)) ? 7 : 5;
             const codes = [...new Set(catalog.map(course => course.code))].sort();
             colors = new Map(codes.map((code, index) => [code, palette[index % palette.length]]));

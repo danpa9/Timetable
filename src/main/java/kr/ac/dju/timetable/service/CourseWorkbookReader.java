@@ -136,7 +136,7 @@ public final class CourseWorkbookReader {
                 String[] range = token.strip().split("\\s*[-~–]\\s*", -1);
                 if (range.length > 2 || !range[0].matches("[0-9]{1,2}") || (range.length == 2 && !range[1].matches("[0-9]{1,2}"))) throw new IllegalArgumentException("교시 형식을 확인하세요. 예: 1,2 또는 1-3");
                 int start = Integer.parseInt(range[0]); int end = range.length == 2 ? Integer.parseInt(range[1]) : start;
-                if (start < 1 || end > 20 || end < start) throw new IllegalArgumentException("교시는 1~20 범위로 입력하세요.");
+                if (end > 20 || end < start) throw new IllegalArgumentException("교시는 0~20 범위로 입력하세요.");
                 for (int period = start; period <= end; period++) {
                     if (!occupied.add(day + ":" + period)) throw new IllegalArgumentException("동일 요일·교시가 중복됩니다.");
                     periods.add(period);
