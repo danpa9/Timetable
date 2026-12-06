@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=event-clock-1">
-    <script src="assets/timetable.js?v=event-clock-1" defer></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-layout-1">
+    <script src="assets/timetable.js?v=catalog-layout-1" defer></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -67,10 +67,11 @@
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
                         <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
-                        <colgroup><col class="col-course"><col class="col-section"><col class="col-category"><col class="col-professor"><col class="col-credits"><col class="col-schedule"><col class="col-action"></colgroup>
+                        <colgroup><col class="col-action"><col><col class="col-section"><col class="col-category"><col class="col-year"><col class="col-professor"><col class="col-credits"><col class="col-schedule"><col class="col-room"></colgroup>
                         <thead><tr>
+                            <th scope="col"><span class="sr-only">시간표 선택</span></th>
                             <th scope="col"><button id="sort-name" type="button" class="sort-button">과목명 <span aria-hidden="true">↕</span></button></th>
-                            <th scope="col">분반</th><th scope="col">구분 · 학년</th><th scope="col">교수</th><th scope="col" class="center">학점</th><th scope="col">수업 시간</th><th scope="col"><span class="sr-only">선택</span></th>
+                            <th scope="col" class="center">분반</th><th scope="col">구분</th><th scope="col" class="center">학년</th><th scope="col">교수</th><th scope="col" class="center">학점</th><th scope="col">수업 시간</th><th scope="col">강의실</th>
                         </tr></thead>
                         <tbody id="course-rows"></tbody>
                     </table>
@@ -80,16 +81,19 @@
             </section>
 
             <section class="schedule-panel panel" aria-labelledby="schedule-title">
-                <div class="panel-heading schedule-heading">
-                    <div><h2 id="schedule-title">내 시간표</h2><span class="subtle" id="selected-course-count">0개 과목</span></div>
-                    <div class="credit-total"><strong id="total-credits">0</strong><span>학점</span></div>
-                </div>
+                <h2 class="sr-only" id="schedule-title">내 시간표</h2>
                 <div class="timetable-toolbar">
-                    <div class="timetable-tabs" id="timetable-tabs" role="tablist" aria-label="저장한 시간표"></div>
-                    <button class="new-table-button" id="new-timetable" type="button" aria-label="새 시간표 만들기" disabled><span aria-hidden="true">+</span><span>새 시간표</span></button>
-                    <div class="table-menu-wrap">
-                        <button id="table-menu-button" class="icon-button" type="button" aria-label="시간표 관리" aria-haspopup="true" aria-expanded="false" disabled>⋯</button>
-                        <div id="table-menu" class="table-menu" hidden><button type="button" id="rename-timetable">이름 변경</button><button type="button" id="delete-timetable" class="danger-text">시간표 삭제</button></div>
+                    <div class="schedule-identity">
+                        <select class="timetable-select" id="timetable-select" aria-label="저장한 시간표" aria-controls="week-container" disabled><option>내 시간표</option></select>
+                        <span class="schedule-count" id="selected-course-count">총 0과목</span>
+                    </div>
+                    <div class="schedule-actions">
+                        <div class="credit-total" id="credit-summary"><strong id="total-credits">0</strong><span>학점</span></div>
+                        <button class="new-table-button" id="new-timetable" type="button" aria-label="새 시간표 만들기" disabled><span aria-hidden="true">+</span><span>새 시간표</span></button>
+                        <div class="table-menu-wrap">
+                            <button id="table-menu-button" class="icon-button" type="button" aria-label="시간표 관리" aria-haspopup="true" aria-expanded="false" disabled>⋯</button>
+                            <div id="table-menu" class="table-menu" hidden><button type="button" id="rename-timetable">이름 변경</button><button type="button" id="delete-timetable" class="danger-text">시간표 삭제</button></div>
+                        </div>
                     </div>
                 </div>
                 <div class="week-container" id="week-container">
@@ -99,10 +103,10 @@
                 </div>
                 <section class="untimed-events" id="untimed-events" aria-labelledby="untimed-title" hidden>
                     <h3 id="untimed-title">정해진 시간 없는 일정</h3>
-                    <ul id="untimed-list" tabindex="0" aria-labelledby="untimed-title"></ul>
+                    <ul id="untimed-list" aria-labelledby="untimed-title"></ul>
+                    <button class="untimed-more" id="show-untimed" type="button" hidden></button>
                 </section>
                 <div class="conflict-notice" id="conflict-notice" hidden><span aria-hidden="true">!</span><button type="button" id="show-conflicts"></button></div>
-                <div class="schedule-footer"><span id="preview-label" class="subtle">수업을 누르면 상세 정보를 볼 수 있어요</span><span id="save-status" class="save-status" role="status">저장한 시간표를 불러오는 중</span></div>
             </section>
         </div>
     </main>

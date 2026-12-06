@@ -133,18 +133,13 @@
         document.querySelector(".workspace").setAttribute("aria-busy", "true");
         byId("logout").disabled = true;
         byId("open-completed").disabled = true;
-        byId("save-status").classList.remove("failed");
-        byId("save-status").textContent = "DB에 저장 중…";
         try {
             const workspace = await requestApi(path, payload);
             applyWorkspace(workspace, preferredId || workspace.activeId);
             savePreferences();
             renderAll();
-            byId("save-status").textContent = "DB에 저장됨";
             return true;
         } catch (error) {
-            byId("save-status").textContent = "저장 결과 확인 필요";
-            byId("save-status").classList.add("failed");
             if (error.status === 409 || error.status === 404) {
                 try {
                     applyWorkspace(await requestApi("workspace"), state.activeId);
@@ -242,14 +237,20 @@
             const replacement = !added && selectedCodes.has(course.code);
             const buttonLabel = added ? "제거" : replacement ? "분반 교체" : "추가";
             const classes = [added ? "selected" : "", !course.offered ? "cancelled" : ""].filter(Boolean).join(" ");
+            const category = escapeHtml(course.category || "미확인");
+            const professor = course.professor || "미정";
+            const schedule = scheduleLabel(course);
+            const rooms = roomsLabel(course) || "미정";
             return `<tr data-key="${escapeHtml(key)}" class="${classes}">
-                <td><button type="button" class="course-name" data-action="details" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</button><span class="course-code">${escapeHtml(course.code)}</span>${!course.offered ? '<span class="cancelled-mark">폐강</span>' : ""}</td>
-                <td class="course-section">${escapeHtml(course.section)}</td>
-                <td><span class="course-category ${course.category === "전공필수" ? "required" : ""}">${escapeHtml(course.category || "미확인")}</span><span class="course-meta">${course.year ? course.year + "학년" : "전체 학년"}</span></td>
-                <td>${escapeHtml(course.professor || "미정")}</td>
-                <td class="center">${course.credits === null ? "미정" : course.credits}</td>
-                <td><span class="schedule-text" title="${escapeHtml(scheduleLabel(course))}">${escapeHtml(scheduleLabel(course))}</span><span class="course-meta">${escapeHtml(roomsLabel(course) || "강의실 미정")}</span></td>
                 <td><button type="button" class="add-course ${added ? "added" : replacement ? "replace" : ""}" data-action="toggle" aria-label="${escapeHtml(course.name + " " + course.section + "분반 " + buttonLabel)}" title="${buttonLabel}" ${!course.offered && !added ? "disabled" : ""}>${added ? "−" : replacement ? "⇄" : "+"}</button></td>
+                <td><div class="course-identity"><button type="button" class="course-name" data-action="details" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</button><span class="course-code" title="${escapeHtml(course.code)}">${escapeHtml(course.code)}</span>${!course.offered ? '<span class="cancelled-mark">폐강</span>' : ""}</div></td>
+                <td class="course-section course-cell-text center" title="${escapeHtml(course.section)}">${escapeHtml(course.section)}</td>
+                <td class="course-category course-cell-text ${course.category === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
+                <td class="center">${course.year ? course.year + "학년" : "전체"}</td>
+                <td class="course-cell-text" title="${escapeHtml(professor)}">${escapeHtml(professor)}</td>
+                <td class="center">${course.credits === null ? "미정" : course.credits}</td>
+                <td class="course-cell-text" title="${escapeHtml(schedule)}">${escapeHtml(schedule)}</td>
+                <td class="course-cell-text" title="${escapeHtml(rooms)}">${escapeHtml(rooms)}</td>
             </tr>`;
         }).join("");
         byId("catalog-count").textContent = visible.length;
@@ -258,12 +259,11 @@
         byId("list-message").textContent = "조건에 맞는 강좌가 없습니다. 검색어나 필터를 조정해 보세요.";
     }
 
-    function renderTabs() {
-        byId("timetable-tabs").innerHTML = state.tables.map(table =>
-            `<button type="button" role="tab" class="timetable-tab" data-table-id="${escapeHtml(table.id)}" id="tab-${escapeHtml(table.id)}" aria-controls="week-container" aria-selected="${table.id === state.activeId}" tabindex="${table.id === state.activeId ? 0 : -1}" title="${escapeHtml(table.name)}">${escapeHtml(table.name)}</button>`
-        ).join("");
-        byId("week-container").setAttribute("role", "tabpanel");
-        byId("week-container").setAttribute("aria-labelledby", "tab-" + state.activeId);
+    function renderTimetableSelect() {
+        const select = byId("timetable-select");
+        select.replaceChildren(...state.tables.map(table => new Option(table.name, table.id)));
+        select.value = state.activeId;
+        select.title = currentTable().name;
     }
 
     function buildGrid() {
@@ -372,15 +372,25 @@
         }
         byId("day-layers").innerHTML = html;
         byId("empty-schedule").hidden = courses.length > 0;
-        byId("preview-label").textContent = previewCourse ? "미리보기 · " + previewCourse.name + " " + previewCourse.section + "분반" : "수업이나 일정을 누르면 상세 정보를 볼 수 있어요";
+    }
+
+    function untimedEvents() {
+        return currentTable().events.filter(event => event.times.length === 0);
+    }
+
+    function untimedEventItem(event) {
+        return `<li><button class="untimed-event-button" type="button" data-untimed-event="${escapeHtml(event.id)}" title="${escapeHtml(event.name)}"><strong>${escapeHtml(event.name)}</strong><span>${event.credits}학점</span></button></li>`;
     }
 
     function renderUntimedEvents() {
-        const untimed = (currentTable().events || []).filter(event => event.times.length === 0);
+        const untimed = untimedEvents();
+        const visible = untimed.slice(0, 2);
         byId("untimed-events").hidden = untimed.length === 0;
-        byId("untimed-list").innerHTML = untimed.map(event =>
-            `<li><button type="button" data-event-id="${escapeHtml(event.id)}"><strong>${escapeHtml(event.name)}</strong><span>${event.credits}학점</span></button></li>`
-        ).join("");
+        byId("untimed-list").innerHTML = visible.map(untimedEventItem).join("");
+        const more = byId("show-untimed");
+        more.hidden = untimed.length === visible.length;
+        more.textContent = more.hidden ? "" : "외 " + (untimed.length - visible.length) + "개";
+        more.setAttribute("aria-label", "정해진 시간 없는 일정 전체 보기");
     }
 
     function renderSummary() {
@@ -390,9 +400,10 @@
         const credits = entries.reduce((sum, entry) => sum + Math.round((entry.credits ?? 0) * 10), 0) / 10;
         const unknown = courses.filter(course => course.credits === null).length;
         byId("total-credits").textContent = credits;
-        byId("selected-course-count").textContent = courses.length + "개 과목"
-            + (events.length ? " · 직접 일정 " + events.length + "개" : "")
-            + (unknown ? " · 학점 미확인 " + unknown + "개" : "");
+        const count = byId("selected-course-count");
+        count.textContent = "총 " + entries.length + "과목";
+        count.title = "개설강좌 " + courses.length + "개 · 직접 일정 " + events.length + "개";
+        byId("credit-summary").title = unknown ? "학점 미확인 " + unknown + "개" : "총 학점";
         const conflicts = findConflicts(entries);
         byId("conflict-notice").hidden = conflicts.length === 0;
         byId("show-conflicts").textContent = "시간표가 " + conflicts.length + "개 교시에서 겹칩니다 · 확인";
@@ -403,7 +414,7 @@
 
     function renderAll() {
         previewKey = null;
-        renderTabs();
+        renderTimetableSelect();
         renderCatalog();
         fitGridToSchedule();
         renderWeek();
@@ -678,27 +689,19 @@
             else showCourse(coursesByKey.get(button.dataset.key));
         });
         byId("untimed-list").addEventListener("click", event => {
-            const button = event.target.closest("button[data-event-id]");
-            if (button) showManualEvent(currentTable().events.find(entry => entry.id === button.dataset.eventId));
+            const button = event.target.closest("[data-untimed-event]");
+            if (button) showManualEvent(untimedEvents().find(entry => entry.id === button.dataset.untimedEvent));
         });
-        byId("timetable-tabs").addEventListener("click", event => {
-            const button = event.target.closest("button[data-table-id]");
-            if (!button) return;
-            state.activeId = button.dataset.tableId;
+        byId("show-untimed").addEventListener("click", () => {
+            byId("course-dialog-title").textContent = "정해진 시간 없는 일정";
+            byId("course-dialog-body").innerHTML = `<ul class="untimed-dialog-list">${untimedEvents().map(untimedEventItem).join("")}</ul>`;
+            byId("course-dialog-actions").innerHTML = '<button type="button" class="button secondary" data-close-dialog>닫기</button>';
+            byId("course-dialog").showModal();
+        });
+        byId("timetable-select").addEventListener("change", event => {
+            state.activeId = event.currentTarget.value;
             savePreferences();
             renderAll();
-        });
-        byId("timetable-tabs").addEventListener("keydown", event => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-            event.preventDefault();
-            const index = state.tables.findIndex(table => table.id === state.activeId);
-            let next = event.key === "ArrowLeft" ? index - 1 : index + 1;
-            if (event.key === "Home") next = 0;
-            if (event.key === "End") next = state.tables.length - 1;
-            state.activeId = state.tables[(next + state.tables.length) % state.tables.length].id;
-            savePreferences();
-            renderAll();
-            byId("tab-" + state.activeId).focus();
         });
         byId("new-timetable").addEventListener("click", () => openNameDialog("create"));
         byId("new-manual-event").addEventListener("click", openManualEventForm);
@@ -762,9 +765,13 @@
             if (close) close.closest("dialog").close();
         });
         byId("course-dialog").addEventListener("click", event => {
-            const button = event.target.closest("[data-section-key], [data-course-choice], [data-event-remove]");
+            const button = event.target.closest("[data-section-key], [data-course-choice], [data-event-remove], [data-untimed-event]");
             if (!button || button.disabled) return;
             byId("course-dialog").close();
+            if (button.dataset.untimedEvent) {
+                showManualEvent(untimedEvents().find(entry => entry.id === button.dataset.untimedEvent));
+                return;
+            }
             if (button.dataset.eventRemove) {
                 const id = state.activeId;
                 const manual = (currentTable().events || []).find(entry => entry.id === button.dataset.eventRemove);
@@ -856,8 +863,7 @@
             const codes = [...new Set(catalog.map(course => course.code))].sort();
             colors = new Map(codes.map((code, index) => [code, palette[index % palette.length]]));
             renderAll();
-            byId("save-status").textContent = "DB에서 불러옴";
-            for (const control of ["new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
+            for (const control of ["timetable-select", "new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
         } catch (error) {
             byId("list-message").hidden = false;
             byId("list-message").innerHTML = '강좌 목록을 불러오지 못했습니다.<br><button class="button secondary" type="button" id="retry-catalog">다시 불러오기</button>';
