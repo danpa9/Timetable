@@ -5,10 +5,18 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
 ## 실행 방법
 
 1. JDK 25 이상, Maven, Tomcat 10.1, MySQL 8을 준비합니다.
-2. 새 MySQL 서버에서는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에서는 `db/03_add_timetable_events.sql`, `db/04_add_mentoring_count.sql`, `db/05_add_timetable_overlap.sql`, `db/06_add_catalog_metadata.sql`, `db/07_add_course_source_values.sql`을 순서대로 실행합니다. `student.role`이 없는 이전 DB를 옮기는 경우에는 `db/02_add_admin_role.sql`도 실행합니다.
+2. 새 DB에는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에는 적용하지 않은 갱신 SQL을 번호순으로 실행한 뒤 갱신된 앱을 배포합니다.
+   - `db/02_add_admin_role.sql`은 `student.role` 컬럼이 없는 DB에 실행합니다.
+   - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql`
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
-5. 페이지에서 회원가입합니다. 앱은 빈 개설 분반 테이블에 초기 전공 강좌를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다.
+5. 앱을 처음 실행하면 빈 개설 분반 테이블에 전공 강좌 42개를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다. 회원가입에서 단과대학과 학과·학부를 고르고, 전공이 있는 학부에서는 전공도 선택합니다. 소속이 비어 있는 기존 계정은 로그인 후 **소속 등록**에서 저장합니다.
+
+## 개설강좌 필터
+
+과목명, 학수번호, 교수, 강의실로 검색할 수 있습니다. 체크박스와 토글은 개설강좌 목록에 적용되며, 마지막 설정은 계정별로 사용 중인 브라우저에 저장됩니다. 첫 화면에는 개설 중인 분반이 표시됩니다. 폐강 분반을 확인하려면 **폐강 강좌 표시**를 켭니다.
+
+**타 학과 과목 숨기기**는 등록한 소속과 강좌의 개설학과·수강대상·비고를 비교합니다. 개설학과 필터를 좁히면 선택한 학과를 비교에 추가합니다. 상세 창에서는 엑셀의 비고 원문과 판정 사유를 확인할 수 있습니다.
 
 ## 직접 일정과 교시
 
@@ -34,6 +42,6 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
 UPDATE jsp_timetable.student SET role = 'ADMIN' WHERE student_id = '관리자_학번';
 ```
 
-관리자는 상단의 **개설강좌 관리**에서 해당 학기의 전체 엑셀 파일을 선택하고 변경 사항을 미리 본 뒤 반영합니다. 같은 학기 갱신은 계속 개설되는 분반의 선택을 유지합니다. 새 학기 교체는 시간표 이름을 남겨 두고 선택 강좌를 비웁니다. 두 방식 모두 학생 계정, 개인 이수 목록, 직접 추가한 일정을 유지합니다.
+관리자는 상단의 **개설강좌 관리**에서 해당 학기의 전공과 교양이 함께 들어 있는 전체 엑셀 파일을 선택하고 변경 사항을 미리 본 뒤 반영합니다. 같은 학기 갱신은 계속 개설되는 분반의 선택을 유지합니다. 새 학기 교체는 시간표 이름을 남겨 두고 선택 강좌를 비웁니다. 두 방식 모두 학생 계정, 개인 이수 목록, 직접 추가한 일정과 이전에 등록된 소속 목록을 유지합니다.
 
 다른 PC에 저장된 계정, 시간표, 이수 목록, 갱신한 강좌까지 옮기려면 기존 MySQL DB를 백업하고 새 PC에 복원합니다.
