@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=affiliation-1">
-    <script type="module" src="assets/timetable.js?v=affiliation-filter-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-details-1">
+    <script type="module" src="assets/timetable.js?v=catalog-details-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">

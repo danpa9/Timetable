@@ -258,8 +258,17 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     });
     sync();
 
+    function affiliationMatcher() {
+        const selectedOfferings = isFull("department") ? [] : selectedValues("department")
+            .map(value => offeringsByPath.get(value)).filter(Boolean);
+        return makeAffiliationMatcher(getStudent(), selectedOfferings);
+    }
+
     return {
         sync,
+        affiliationDecision(course) {
+            return affiliationMatcher()(course);
+        },
         preferences() {
             return {
                 search: search.value,
@@ -273,9 +282,7 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
             const query = search.value.trim().toLocaleLowerCase("ko");
             const showClosed = showCanceled.checked;
             const activeGroups = [...groups].filter(([id]) => !isFull(id) && (id !== "liberal" || availableLiberal()));
-            const selectedOfferings = isFull("department") ? [] : selectedValues("department")
-                .map(value => offeringsByPath.get(value)).filter(Boolean);
-            const affiliationMatcher = hideOtherDepartments.checked ? makeAffiliationMatcher(getStudent(), selectedOfferings) : null;
+            const matchAffiliation = hideOtherDepartments.checked ? affiliationMatcher() : null;
             return course => {
                 if (!showClosed && !course.offered) return false;
                 if (query && ![course.name, course.code, course.professor, ...course.meetings.map(meeting => meeting.room)]
@@ -289,7 +296,7 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
                         : relevant.some(value => group.checked.has(value));
                     if (!matches) return false;
                 }
-                return !affiliationMatcher || affiliationMatcher(course).visible;
+                return !matchAffiliation || matchAffiliation(course).visible;
             };
         }
     };

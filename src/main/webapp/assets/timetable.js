@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=affiliation-filter-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=catalog-details-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
 (() => {
@@ -6,6 +6,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
     const preferencePrefix = "dju.timetable.preferences.";
     const days = ["월", "화", "수", "목", "금", "토", "일"];
+    const nonRegularDelivery = new Set(["주간", "집중", "유연"]);
     const periodHours = [
         ["08:00", "09:00"],
         ["09:00", "10:00"], ["10:00", "11:00"], ["11:00", "12:00"],
@@ -290,6 +291,10 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
         return results;
     }
 
+    function offeringPath(source) {
+        return [...new Set([source.offeringCollege, source.offeringDepartment, source.offeringMajor].filter(Boolean))];
+    }
+
     function renderCatalog() {
         const chosenCourses = selectedCourses();
         const visible = filteredCourses(chosenCourses);
@@ -306,9 +311,15 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
             const professor = course.professor || "미정";
             const schedule = scheduleLabel(course);
             const rooms = roomsLabel(course) || "미정";
+            const source = course.source;
+            const offering = offeringPath(source);
+            const remarks = source.remarks.trim();
+            const meta = [offering.at(-1), remarks].filter(Boolean).join(" · ");
+            const delivery = source.deliveryType.trim();
+            const deliveryBadge = nonRegularDelivery.has(delivery) ? `<span class="course-delivery">${escapeHtml(delivery)}</span>` : "";
             return `<tr data-key="${escapeHtml(key)}" class="${classes}">
                 <td><button type="button" class="add-course ${added ? "added" : replacement ? "replace" : ""}" data-action="toggle" aria-label="${escapeHtml(course.name + " " + course.section + "분반 " + buttonLabel)}" title="${buttonLabel}" ${!course.offered && !added ? "disabled" : ""}>${added ? "−" : replacement ? "⇄" : "+"}</button></td>
-                <td><div class="course-identity"><button type="button" class="course-name" data-action="details" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</button><span class="course-code" title="${escapeHtml(course.code)}">${escapeHtml(course.code)}</span>${!course.offered ? '<span class="cancelled-mark">폐강</span>' : ""}</div></td>
+                <td><div class="course-identity"><button type="button" class="course-name" data-action="details" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</button><span class="course-code" title="${escapeHtml(course.code)}">${escapeHtml(course.code)}</span>${deliveryBadge}${!course.offered ? '<span class="cancelled-mark">폐강</span>' : ""}</div>${meta ? `<span class="course-meta" title="${escapeHtml(meta)}">${escapeHtml(meta)}</span>` : ""}</td>
                 <td class="course-section course-cell-text center" title="${escapeHtml(course.section)}">${escapeHtml(course.section)}</td>
                 <td class="course-category course-cell-text ${courseCategory === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
                 <td class="center">${course.year ? course.year + "학년" : "전체"}</td>
@@ -533,7 +544,28 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
         const selected = currentTable().items.includes(keyOf(course));
         byId("course-dialog-title").textContent = "강좌 정보";
         const alternatives = catalog.filter(other => other.code === course.code && other.section !== course.section && other.offered);
-        byId("course-dialog-body").innerHTML = `<div class="course-detail-name">${escapeHtml(course.name)}</div><div class="course-detail-code">${escapeHtml(course.code)} · ${escapeHtml(course.section)}분반</div><dl class="course-details"><dt>담당교수</dt><dd>${escapeHtml(course.professor || "미정")}</dd><dt>이수구분</dt><dd>${escapeHtml(course.category)}</dd><dt>학점</dt><dd>${course.credits === null ? "미확인" : course.credits + "학점"}</dd><dt>대상 학년</dt><dd>${course.year ? course.year + "학년" : "전체 학년"}</dd><dt>수업 시간</dt><dd>${escapeHtml(scheduleLabel(course))}</dd><dt>강의실</dt><dd>${[...new Set(course.meetings.map(meeting => meeting.room))].map(escapeHtml).join("<br>")}</dd></dl>`
+        const source = course.source;
+        const affiliation = courseFilters.affiliationDecision(course);
+        const details = [
+            ["담당교수", course.professor || "미정"],
+            ["이수구분", course.filters.category],
+            ["학점", course.credits === null ? "미확인" : course.credits + "학점"],
+            ["대상 학년", course.year ? course.year + "학년" : "전체 학년"],
+            ["수업 시간", scheduleLabel(course)],
+            ["강의실", [...new Set(course.meetings.map(meeting => meeting.room).filter(Boolean))].join("\n") || "미정"],
+            ["개설학과", offeringPath(source).join(" › ")],
+            ["원본 이수구분", course.category],
+            ["세부영역", source.detailArea],
+            ["수업 형태 원문", source.lectureType],
+            ["성적평가 원문", source.gradeEvaluation],
+            ["패스 여부", source.passFlag],
+            ["팀티칭 여부", source.teamTeachingFlag],
+            ["핵심역량", source.coreCompetency],
+            ["강의계획서", source.syllabusFlag.trim() ? "있음" : "없음"],
+            ["비고", source.remarks],
+            ["타 학과 숨기기 판정", (affiliation.visible ? "표시 · " : "숨김 · ") + affiliation.reason]
+        ];
+        byId("course-dialog-body").innerHTML = `<div class="course-detail-name">${escapeHtml(course.name)}</div><div class="course-detail-code">${escapeHtml(course.code)} · ${escapeHtml(course.section)}분반</div><dl class="course-details course-source-details">${details.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value || "—")}</dd>`).join("")}</dl>`
             + (alternatives.length ? '<div class="section-options"><h3>다른 분반 비교</h3>' + alternatives.map(other => `<div class="section-option"><span>${escapeHtml(other.section)}분반 · ${escapeHtml(other.professor)}<small>${escapeHtml(scheduleLabel(other))}</small></span><button type="button" class="button secondary" data-section-key="${escapeHtml(keyOf(other))}">${selected ? "이 분반으로 교체" : "이 분반 선택"}</button></div>`).join("") + "</div>" : "");
         byId("course-dialog-actions").innerHTML = `<button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button ${selected ? "secondary danger-text" : "primary"}" data-course-choice="${escapeHtml(keyOf(course))}" ${course.offered || selected ? "" : "disabled"}>${selected ? "시간표에서 제거" : course.offered ? "시간표에 추가" : "폐강 강좌"}</button>`;
         byId("course-dialog").showModal();
