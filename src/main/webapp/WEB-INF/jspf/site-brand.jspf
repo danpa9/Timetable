@@ -1,0 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav class="site-shortcuts" aria-label="외부 사이트 바로가기">
+    <a class="site-shortcut" href="https://portal.dju.ac.kr/" target="_blank" rel="noopener"
+       aria-label="대전대학교 포털 (새 탭)" title="대전대학교 포털 (새 탭)">
+        <img src="${pageContext.request.contextPath}/assets/dju-icon.png" width="28" height="28" alt="">
+    </a>
+    <a class="site-shortcut" href="https://everytime.kr/" target="_blank" rel="noopener"
+       aria-label="에브리타임 (새 탭)" title="에브리타임 (새 탭)">
+        <img src="${pageContext.request.contextPath}/assets/everytime-icon.png" width="28" height="28" alt="">
+    </a>
+</nav>
+<a class="brand" href="${pageContext.request.contextPath}/" aria-label="시간표 작업실 홈">
+    <span class="brand-name">시간표 작업실</span>
+</a>

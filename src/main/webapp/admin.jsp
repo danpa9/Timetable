@@ -11,7 +11,9 @@
 </head>
 <body class="admin-body">
     <header class="app-header">
-        <a class="brand" href="./" aria-label="시간표 작업실 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="brand-name">시간표 작업실</span></a>
+        <div class="timetable-brand">
+            <%@ include file="/WEB-INF/jspf/site-brand.jspf" %>
+        </div>
         <span class="admin-badge">관리자</span>
         <div class="header-actions"><span id="admin-user" class="student-summary"></span><a class="button secondary" href="./">내 시간표</a></div>
     </header>

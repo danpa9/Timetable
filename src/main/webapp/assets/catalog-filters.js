@@ -6,6 +6,25 @@ const liberalAreas = [
     ["리버럴아츠 핵심", ["인문학", "사회과학", "자연과학"]]
 ];
 const departmentCommon = "공통 (교양 등)";
+const buildingNames = new Map([
+    ["1호관", "창학관"],
+    ["2호관", "응용과학관"],
+    ["3호관", "학생회관"],
+    ["4호관", "공학관"],
+    ["6호관", "인문사회관"],
+    ["7호관", "기초과학관"],
+    ["8호관", "The 4th Edu-Park"],
+    ["10호관", "지산도서관"],
+    ["11호관", "공학실험관"],
+    ["12호관", "한의학관"],
+    ["14호관", "입학홍보관"],
+    ["15호관", "혜화문화관"],
+    ["19호관", "문무관"],
+    ["22호관", "30주년기념관"],
+    ["24호관", "융합과학관"],
+    ["25호관", "산학협력관"],
+    ["27호관", "하모니동"]
+]);
 const collator = new Intl.Collator("ko", { numeric: true });
 const byId = id => document.getElementById(id);
 const labeled = values => values.map(value => [value, value]);
@@ -49,7 +68,77 @@ function groupValues(entries) {
     return new Map(entries.map(([value, label]) => [value, label]));
 }
 
-export function createCatalogFilters(catalog, saved, getStudent, onChange) {
+function mountSavedFilters(saved, snapshot, apply, persist) {
+    const menu = byId("saved-filters");
+    const form = byId("save-filter-form");
+    const nameInput = byId("save-filter-name");
+    const message = byId("save-filter-message");
+    const list = byId("saved-filter-list");
+    let entries = Array.isArray(saved) ? saved.filter(entry => typeof entry?.name === "string" && entry.settings) : [];
+
+    function showMessage(text) {
+        message.textContent = text;
+        message.hidden = !text;
+    }
+
+    function update(next) {
+        const previous = entries;
+        entries = next;
+        if (!persist()) {
+            entries = previous;
+            showMessage("브라우저에 필터를 저장하지 못했습니다.");
+            return false;
+        }
+        render();
+        return true;
+    }
+
+    function render() {
+        byId("saved-filters-empty").hidden = entries.length > 0;
+        list.replaceChildren(...entries.map((entry, index) => {
+            const item = element("li");
+            const load = element("button", entry.name, "apply-saved-filter");
+            load.type = "button";
+            load.title = entry.name;
+            load.setAttribute("aria-label", entry.name + " 불러오기");
+            load.addEventListener("click", () => {
+                apply(entry.settings);
+                showMessage("");
+                menu.open = false;
+                menu.querySelector("summary").focus();
+            });
+            const remove = element("button", "삭제", "text-button delete-saved-filter");
+            remove.type = "button";
+            remove.setAttribute("aria-label", entry.name + " 삭제");
+            remove.addEventListener("click", () => {
+                if (!update(entries.filter((_, row) => row !== index))) return;
+                showMessage("저장 필터를 삭제했습니다.");
+                nameInput.focus();
+            });
+            item.append(load, remove);
+            return item;
+        }));
+    }
+
+    nameInput.addEventListener("input", () => showMessage(""));
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) { showMessage("필터 이름을 입력하세요."); return; }
+        if (entries.some(entry => entry.name === name)) {
+            showMessage("이미 있는 이름입니다. 다른 이름을 입력하세요.");
+            return;
+        }
+        if (update([...entries, { name, settings: snapshot() }])) {
+            form.reset();
+            showMessage("현재 조건을 저장했습니다.");
+        }
+    });
+    render();
+    return () => entries;
+}
+
+export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist }) {
     const search = byId("search");
     const showCanceled = byId("show-canceled");
     const hideOverlap = byId("hide-overlap");
@@ -71,6 +160,10 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     }]));
     const dayCount = [...membership.values()].some(values => values.day.includes("7")) ? 7 : 6;
     const roomGroups = [...new Set(catalog.flatMap(course => course.filters.buildings))].sort(collator.compare);
+    const buildingOptions = roomGroups.map(value => {
+        const name = buildingNames.get(value);
+        return [value, name ? `${value} (${name})` : value];
+    });
     const groups = new Map([
         ["category", ["이수구분", labeled(["전공필수", "전공선택", "교양", "일반선택", "교직과목"])]],
         ["liberal", ["교양영역", liberalAreas.flatMap(([area, subareas]) => subareas.map(subarea => [areaKey(area, subarea), subarea]))]],
@@ -79,7 +172,7 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
         ["credit", ["학점", [["0", "0학점"], ["1", "1학점"], ["2", "2학점"], ["3", "3학점"], ["4+", "4학점 이상"]]]],
         ["lecture", ["수업 형태", labeled(["오프라인", "블렌디드", "사이버강의", "온라인", "미분류"])]],
         ["grading", ["성적평가", labeled(["상대평가", "절대평가", "P·NP", "미분류"])]],
-        ["building", ["건물", labeled(roomGroups)]],
+        ["building", ["건물", buildingOptions]],
         ["department", ["개설학과", paths.map(path => [JSON.stringify(path), path.at(-1)])]]
     ].map(([id, [label, entries]]) => [id, { label, options: groupValues(entries), checked: new Set(), counts: new Map() }]));
     const departmentTree = makeDepartmentTree(paths);
@@ -99,15 +192,33 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     }
 
     for (const [id, group] of groups) {
-        setGroup(id, Array.isArray(saved?.groups?.[id]) ? saved.groups[id] : null);
         for (const values of membership.values()) {
             for (const value of values[id]) group.counts.set(value, (group.counts.get(value) || 0) + 1);
         }
     }
-    search.value = typeof saved?.search === "string" ? saved.search : "";
-    hideOverlap.checked = saved?.hideOverlap === true;
-    showCanceled.checked = saved?.showCanceled === true;
-    hideOtherDepartments.checked = saved?.hideOtherDepartments === true;
+
+    function filterSettings() {
+        return {
+            search: search.value,
+            hideOverlap: hideOverlap.checked,
+            showCanceled: showCanceled.checked,
+            hideOtherDepartments: hideOtherDepartments.checked,
+            groups: Object.fromEntries([...groups.keys()].filter(id => !isFull(id)).map(id => [id, selectedValues(id)]))
+        };
+    }
+
+    function restoreFilters(settings) {
+        search.value = typeof settings?.search === "string" ? settings.search : "";
+        hideOverlap.checked = settings?.hideOverlap ?? hideOverlap.defaultChecked;
+        showCanceled.checked = settings?.showCanceled ?? showCanceled.defaultChecked;
+        hideOtherDepartments.checked = settings?.hideOtherDepartments ?? hideOtherDepartments.defaultChecked;
+        for (const id of groups.keys()) {
+            const values = settings?.groups?.[id];
+            setGroup(id, Array.isArray(values) ? values : null);
+        }
+    }
+
+    restoreFilters(saved);
 
     function selectionLabel(id) {
         const group = groups.get(id);
@@ -138,18 +249,6 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
                 item.input.disabled = item.id === "liberal" && !availableLiberal();
             }
         }
-
-        const chips = [];
-        if (search.value.trim()) chips.push("검색 " + search.value.trim());
-        for (const [id, group] of groups) {
-            if (!isFull(id) && (id !== "liberal" || availableLiberal())) chips.push(group.label + " " + selectionLabel(id));
-        }
-        if (hideCompleted.checked) chips.push("이수 과목 제외");
-        if (hideOverlap.checked) chips.push("겹치지 않는 강좌만");
-        if (hideOtherDepartments.checked) chips.push("타 학과 과목 숨기기");
-        if (showCanceled.checked) chips.push("폐강 강좌 표시");
-        byId("filter-chips").replaceChildren(...chips.map(text => element("span", text, "filter-chip")));
-        byId("filter-chips").hidden = chips.length === 0;
     }
 
     function changed() {
@@ -229,19 +328,22 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
         }
         menu.append(controls, options);
         details.append(caption, menu);
-        caption.addEventListener("click", () => {
-            for (const other of dropdowns) if (other.details !== details) other.details.open = false;
-        });
     }
 
     for (const id of groups.keys()) if (id !== "liberal") mount(id);
+    const menus = [...document.querySelectorAll(".filters .filter-popup")];
+    for (const details of menus) {
+        details.querySelector("summary").addEventListener("click", () => {
+            for (const other of menus) if (other !== details) other.open = false;
+        });
+    }
     document.addEventListener("click", event => {
-        if (event.target.closest(".filter-popup")) return;
-        dropdowns.forEach(dropdown => { dropdown.details.open = false; });
+        if (event.composedPath().some(node => menus.includes(node))) return;
+        menus.forEach(details => { details.open = false; });
     });
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
-        for (const { details } of dropdowns) if (details.open) {
+        for (const details of menus) if (details.open) {
             details.open = false;
             details.querySelector("summary").focus();
         }
@@ -251,11 +353,20 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     showCanceled.addEventListener("change", changed);
     hideOtherDepartments.addEventListener("change", changed);
     byId("reset-filters").addEventListener("click", () => {
-        search.value = "";
-        hideCompleted.checked = hideOverlap.checked = showCanceled.checked = hideOtherDepartments.checked = false;
-        for (const id of groups.keys()) setGroup(id, null);
+        restoreFilters();
+        hideCompleted.checked = hideCompleted.defaultChecked;
         changed();
     });
+    const savedFilters = mountSavedFilters(
+        saved?.presets,
+        () => ({ ...filterSettings(), hideCompleted: hideCompleted.checked }),
+        settings => {
+            restoreFilters(settings);
+            hideCompleted.checked = settings.hideCompleted ?? hideCompleted.defaultChecked;
+            changed();
+        },
+        persist
+    );
     sync();
 
     function affiliationMatcher() {
@@ -265,18 +376,11 @@ export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     }
 
     return {
-        sync,
         affiliationDecision(course) {
             return affiliationMatcher()(course);
         },
         preferences() {
-            return {
-                search: search.value,
-                hideOverlap: hideOverlap.checked,
-                showCanceled: showCanceled.checked,
-                hideOtherDepartments: hideOtherDepartments.checked,
-                groups: Object.fromEntries([...groups.keys()].filter(id => !isFull(id)).map(id => [id, selectedValues(id)]))
-            };
+            return { ...filterSettings(), presets: savedFilters() };
         },
         matcher() {
             const query = search.value.trim().toLocaleLowerCase("ko");

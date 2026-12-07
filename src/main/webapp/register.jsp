@@ -11,7 +11,9 @@
 </head>
 <body class="auth-body">
     <main class="auth-layout">
-        <a class="brand auth-brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="brand-name">시간표 작업실</span></a>
+        <div class="timetable-brand auth-brand">
+            <%@ include file="/WEB-INF/jspf/site-brand.jspf" %>
+        </div>
         <section class="auth-card" aria-labelledby="auth-title">
             <h1 id="auth-title">회원가입</h1>
             <p class="auth-description">학생 정보를 입력하고 나만의 시간표를 저장하세요.</p>

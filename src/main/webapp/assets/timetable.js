@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=catalog-details-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=saved-filters-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
 (() => {
@@ -45,7 +45,8 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     let csrfToken = "";
     let sessionDeadline = 0;
     let mutationBusy = false;
-    let state = { tables: [], activeId: null, completed: [], completedVersion: "", hideCompleted: false,
+    let state = { tables: [], activeId: null, completed: [], completedVersion: "",
+        hideCompleted: byId("hide-completed").defaultChecked,
         mentoringCount: null, mentoringRequired: null };
 
     function readPreferences() {
@@ -79,11 +80,12 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     }
 
     function savePreferences() {
-        if (!studentId) return;
+        if (!studentId) return false;
         try {
             localStorage.setItem(preferencePrefix + studentId,
                 JSON.stringify({ activeId: state.activeId, hideCompleted: state.hideCompleted, filters: courseFilters?.preferences() }));
-        } catch (error) { /* DB data remains available when browser preferences cannot be stored. */ }
+            return true;
+        } catch (error) { return false; }
     }
 
     function renderStudent(student) {
@@ -771,10 +773,8 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
     function bindEvents() {
         bindAffiliation();
-        byId("hide-completed").checked = state.hideCompleted;
         byId("hide-completed").addEventListener("change", event => {
             state.hideCompleted = event.target.checked;
-            courseFilters?.sync();
             savePreferences();
             renderCatalog();
             if (!state.completed.length && state.mentoringCount === null && state.hideCompleted) {
@@ -946,7 +946,6 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
             if (await mutate("completed", { codes, mentoringCount: importMentoringCount, expectedVersion: state.completedVersion })) {
                 state.hideCompleted = true;
                 byId("hide-completed").checked = true;
-                courseFilters?.sync();
                 savePreferences();
                 renderCatalog();
                 byId("completed-dialog").close();
@@ -995,15 +994,19 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
             renderStudent(session.user);
             const [data, workspace] = await Promise.all([requestApi("catalog"), requestApi("workspace")]);
             const preferences = readPreferences();
-            state.hideCompleted = preferences.hideCompleted === true;
+            state.hideCompleted = preferences.hideCompleted ?? byId("hide-completed").defaultChecked;
             byId("hide-completed").checked = state.hideCompleted;
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;
-            courseFilters = createCatalogFilters(catalog, preferences.filters, () => studentProfile, () => {
-                state.hideCompleted = byId("hide-completed").checked;
-                setPreview(null);
-                savePreferences();
-                renderCatalog();
+            courseFilters = createCatalogFilters(catalog, preferences.filters, {
+                getStudent: () => studentProfile,
+                persist: savePreferences,
+                onChange() {
+                    state.hideCompleted = byId("hide-completed").checked;
+                    setPreview(null);
+                    savePreferences();
+                    renderCatalog();
+                }
             });
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
             catalogLastPeriod = Math.max(9, data.maxPeriod);

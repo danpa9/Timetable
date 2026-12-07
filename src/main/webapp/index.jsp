@@ -6,23 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=catalog-details-1">
-    <script type="module" src="assets/timetable.js?v=catalog-details-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=saved-filters-1">
+    <script type="module" src="assets/timetable.js?v=saved-filters-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
         <div class="timetable-brand">
-            <nav class="site-shortcuts" aria-label="외부 사이트 바로가기">
-                <a class="site-shortcut" href="https://portal.dju.ac.kr/" target="_blank" rel="noopener" aria-label="대전대학교 포털 (새 탭)" title="대전대학교 포털 (새 탭)">
-                    <img src="assets/dju-icon.png" width="28" height="28" alt="">
-                </a>
-                <a class="site-shortcut" href="https://everytime.kr/" target="_blank" rel="noopener" aria-label="에브리타임 (새 탭)" title="에브리타임 (새 탭)">
-                    <img src="assets/everytime-icon.png" width="28" height="28" alt="">
-                </a>
-            </nav>
-            <a class="brand" href="./" aria-label="시간표 작업실 홈">
-                <span class="brand-name">시간표 작업실</span>
-            </a>
+            <%@ include file="/WEB-INF/jspf/site-brand.jspf" %>
         </div>
         <div class="header-actions">
             <div class="timetable-account">
@@ -59,15 +49,28 @@
                 <details class="filter-popup" id="credit-filter"></details>
                 <details class="filter-popup" id="lecture-filter"></details>
                 <details class="filter-popup" id="grading-filter"></details>
+                <details class="filter-popup filter-end-action" id="saved-filters">
+                    <summary>저장 필터</summary>
+                    <div class="filter-menu saved-filter-menu">
+                        <form id="save-filter-form">
+                            <label for="save-filter-name" class="sr-only">필터 이름</label>
+                            <input id="save-filter-name" type="text" class="text-input" placeholder="필터 이름" maxlength="40" required autocomplete="off">
+                            <button type="submit" class="button primary">저장</button>
+                        </form>
+                        <p id="save-filter-message" class="subtle" role="status" hidden></p>
+                        <p id="saved-filters-empty" class="subtle">저장한 필터가 없습니다.</p>
+                        <ul id="saved-filter-list" aria-label="저장한 필터"></ul>
+                    </div>
+                </details>
             </div>
             <div class="filter-line filter-secondary">
                 <details class="filter-popup" id="building-filter"></details>
                 <details class="filter-popup" id="department-filter"></details>
-                <label class="toggle-label"><input id="hide-completed" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
+                <label class="toggle-label"><input id="hide-completed" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
                 <label class="toggle-label" title="현재 시간표와 교시가 겹치거나 이미 담은 과목의 분반을 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>겹치지 않는 강좌만</span></label>
-                <label class="toggle-label"><input id="hide-other-departments" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
+                <label class="toggle-label"><input id="hide-other-departments" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
                 <label class="toggle-label"><input id="show-canceled" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>폐강 강좌 표시</span></label>
-                <button class="text-button" id="reset-filters" type="button">초기화</button>
+                <button class="text-button filter-end-action" id="reset-filters" type="button">초기화</button>
             </div>
         </section>
 
@@ -77,7 +80,6 @@
                     <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
                     <button class="button secondary manual-event-button" id="new-manual-event" type="button" disabled><span aria-hidden="true">+</span>직접 일정 추가</button>
                 </div>
-                <div class="filter-chips" id="filter-chips" aria-label="적용 중인 조건" hidden></div>
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
                         <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
