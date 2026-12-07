@@ -1,3 +1,5 @@
+import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
+
 (() => {
     "use strict";
 
@@ -18,6 +20,7 @@
     const byId = id => document.getElementById(id);
     const maxEventPeriod = 20;
     let catalog = [];
+    let courseFilters = null;
     let coursesByKey = new Map();
     let colors = new Map();
     let catalogLastPeriod = 9;
@@ -75,7 +78,7 @@
         if (!studentId) return;
         try {
             localStorage.setItem(preferencePrefix + studentId,
-                JSON.stringify({ activeId: state.activeId, hideCompleted: state.hideCompleted }));
+                JSON.stringify({ activeId: state.activeId, hideCompleted: state.hideCompleted, filters: courseFilters?.preferences() }));
         } catch (error) { /* DB data remains available when browser preferences cannot be stored. */ }
     }
 
@@ -216,22 +219,14 @@
     }
 
     function filteredCourses(chosenCourses) {
-        const query = byId("search").value.trim().toLocaleLowerCase("ko");
-        const category = byId("category-filter").value;
-        const year = byId("year-filter").value;
-        const day = byId("day-filter").value;
-        const credits = byId("credit-filter").value;
+        const matchesFilters = courseFilters?.matcher() ?? (() => true);
         const completed = new Set(state.completed);
         const hideOverlap = byId("hide-overlap").checked;
         const chosenCodes = new Set(chosenCourses.map(course => course.code));
         const occupied = new Set(hideOverlap ? [...chosenCourses, ...manualEvents()].flatMap(entry =>
             entry.meetings.flatMap(meeting => meeting.periods.map(period => meeting.day + ":" + period))) : []);
         let results = catalog.filter(course => {
-            if (query && ![course.name, course.code, course.professor].some(value => value.toLocaleLowerCase("ko").includes(query))) return false;
-            if (category && course.category !== category) return false;
-            if (year && course.year !== Number(year) && course.year !== null) return false;
-            if (day && !course.meetings.some(meeting => meeting.day === Number(day))) return false;
-            if (credits !== "" && course.credits !== Number(credits)) return false;
+            if (!matchesFilters(course)) return false;
             if (state.hideCompleted && completed.has(course.code)) return false;
             if (!hideOverlap) return true;
             return course.offered && !chosenCodes.has(course.code) && !course.meetings.some(meeting =>
@@ -252,7 +247,8 @@
             const replacement = !added && selectedCodes.has(course.code);
             const buttonLabel = added ? "제거" : replacement ? "분반 교체" : "추가";
             const classes = [added ? "selected" : "", !course.offered ? "cancelled" : ""].filter(Boolean).join(" ");
-            const category = escapeHtml(course.category || "미확인");
+            const courseCategory = course.filters.category || "미확인";
+            const category = escapeHtml(courseCategory);
             const professor = course.professor || "미정";
             const schedule = scheduleLabel(course);
             const rooms = roomsLabel(course) || "미정";
@@ -260,7 +256,7 @@
                 <td><button type="button" class="add-course ${added ? "added" : replacement ? "replace" : ""}" data-action="toggle" aria-label="${escapeHtml(course.name + " " + course.section + "분반 " + buttonLabel)}" title="${buttonLabel}" ${!course.offered && !added ? "disabled" : ""}>${added ? "−" : replacement ? "⇄" : "+"}</button></td>
                 <td><div class="course-identity"><button type="button" class="course-name" data-action="details" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</button><span class="course-code" title="${escapeHtml(course.code)}">${escapeHtml(course.code)}</span>${!course.offered ? '<span class="cancelled-mark">폐강</span>' : ""}</div></td>
                 <td class="course-section course-cell-text center" title="${escapeHtml(course.section)}">${escapeHtml(course.section)}</td>
-                <td class="course-category course-cell-text ${course.category === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
+                <td class="course-category course-cell-text ${courseCategory === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
                 <td class="center">${course.year ? course.year + "학년" : "전체"}</td>
                 <td class="course-cell-text" title="${escapeHtml(professor)}">${escapeHtml(professor)}</td>
                 <td class="center">${course.credits === null ? "미정" : course.credits}</td>
@@ -688,22 +684,15 @@
     }
 
     function bindEvents() {
-        byId("search").addEventListener("input", renderCatalog);
-        for (const name of ["category-filter", "year-filter", "day-filter", "credit-filter"]) byId(name).addEventListener("change", renderCatalog);
         byId("hide-completed").checked = state.hideCompleted;
         byId("hide-completed").addEventListener("change", event => {
             state.hideCompleted = event.target.checked;
+            courseFilters?.sync();
             savePreferences();
             renderCatalog();
             if (!state.completed.length && state.mentoringCount === null && state.hideCompleted) {
                 toast("이수상황표를 등록하면 이수한 과목이 제외됩니다.");
             }
-        });
-        byId("hide-overlap").addEventListener("change", renderCatalog);
-        byId("reset-filters").addEventListener("click", () => {
-            for (const name of ["search", "category-filter", "year-filter", "day-filter", "credit-filter"]) byId(name).value = "";
-            byId("hide-overlap").checked = false;
-            renderCatalog();
         });
         byId("sort-name").addEventListener("click", () => { nameSort = !nameSort; renderCatalog(); });
         byId("course-rows").addEventListener("click", event => {
@@ -870,6 +859,7 @@
             if (await mutate("completed", { codes, mentoringCount: importMentoringCount, expectedVersion: state.completedVersion })) {
                 state.hideCompleted = true;
                 byId("hide-completed").checked = true;
+                courseFilters?.sync();
                 savePreferences();
                 renderCatalog();
                 byId("completed-dialog").close();
@@ -919,10 +909,16 @@
             byId("student-summary").title = studentId + " · " + session.user.major;
             const [data, workspace] = await Promise.all([requestApi("catalog"), requestApi("workspace")]);
             const preferences = readPreferences();
-            state.hideCompleted = preferences.hideCompleted ?? (workspace.completed.length > 0 || workspace.mentoringCount !== null);
+            state.hideCompleted = preferences.hideCompleted === true;
             byId("hide-completed").checked = state.hideCompleted;
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;
+            courseFilters = createCatalogFilters(catalog, preferences.filters, () => {
+                state.hideCompleted = byId("hide-completed").checked;
+                setPreview(null);
+                savePreferences();
+                renderCatalog();
+            });
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
             catalogLastPeriod = Math.max(9, data.maxPeriod);
             catalogDayCount = catalog.some(course => course.meetings.some(meeting => meeting.day > 5)) ? 7 : 5;

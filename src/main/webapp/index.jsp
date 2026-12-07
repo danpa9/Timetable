@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=overlap-1">
-    <script src="assets/timetable.js?v=zero-period-1" defer></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-filters-1">
+    <script type="module" src="assets/timetable.js?v=catalog-filters-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -47,17 +47,25 @@
 
     <main class="app-main">
         <section class="filters" aria-label="강좌 검색 및 필터">
-            <label class="search-field">
-                <span class="search-icon" aria-hidden="true"></span>
-                <input id="search" type="search" placeholder="과목명, 학수번호, 교수 검색" aria-label="과목명, 학수번호, 교수 검색" autocomplete="off">
-            </label>
-            <label class="filter-field"><span>이수구분</span><select id="category-filter"><option value="">전체</option><option value="전공필수">전공필수</option><option value="전공선택">전공선택</option></select></label>
-            <label class="filter-field"><span>학년</span><select id="year-filter"><option value="">전체</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option></select></label>
-            <label class="filter-field"><span>요일</span><select id="day-filter"><option value="">전체</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option><option value="7">일요일</option></select></label>
-            <label class="filter-field"><span>학점</span><select id="credit-filter"><option value="">전체</option><option value="0">0학점</option><option value="1">1학점</option><option value="2">2학점</option><option value="3">3학점</option></select></label>
-            <div class="filter-end">
+            <div class="filter-line filter-primary">
+                <label class="search-field">
+                    <span class="search-icon" aria-hidden="true"></span>
+                    <input id="search" type="search" placeholder="과목명, 학수번호, 교수, 강의실 검색" aria-label="과목명, 학수번호, 교수, 강의실 검색" autocomplete="off">
+                </label>
+                <details class="filter-popup" id="category-filter"></details>
+                <details class="filter-popup" id="year-filter"></details>
+                <details class="filter-popup" id="day-filter"></details>
+                <details class="filter-popup" id="credit-filter"></details>
+                <details class="filter-popup" id="lecture-filter"></details>
+                <details class="filter-popup" id="grading-filter"></details>
+            </div>
+            <div class="filter-line filter-secondary">
+                <details class="filter-popup" id="building-filter"></details>
+                <details class="filter-popup" id="department-filter"></details>
                 <label class="toggle-label"><input id="hide-completed" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
                 <label class="toggle-label" title="현재 시간표와 교시가 겹치거나 이미 담은 과목의 분반을 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>겹치지 않는 강좌만</span></label>
+                <label class="toggle-label"><input id="hide-other-departments" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
+                <label class="toggle-label"><input id="show-canceled" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>폐강 강좌 표시</span></label>
                 <button class="text-button" id="reset-filters" type="button">초기화</button>
             </div>
         </section>
@@ -68,6 +76,7 @@
                     <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
                     <button class="button secondary manual-event-button" id="new-manual-event" type="button" disabled><span aria-hidden="true">+</span>직접 일정 추가</button>
                 </div>
+                <div class="filter-chips" id="filter-chips" aria-label="적용 중인 조건" hidden></div>
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
                         <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
