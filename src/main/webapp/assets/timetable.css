@@ -8,7 +8,7 @@
     --accent-soft: #eef6f3;
     --surface: #ffffff;
     --page: #f3f6f6;
-    --day-count: 5;
+    --day-count: 6;
     --period-count: 9;
     --row-label-width: 74px;
     --week-header-height: 35px;
@@ -210,6 +210,9 @@ button { border: 0; background: none; }
 .class-block.single-period { padding-top: 6px; padding-bottom: 4px; }
 .class-block.single-period strong { -webkit-line-clamp: 1; }
 .class-block.single-period span { margin-top: 2px; }
+.compact-periods .class-block { padding: 2px 4px; }
+.compact-periods .class-block strong { font-size: .6875rem; line-height: 1.2; }
+.compact-periods .class-block span { margin-top: 1px; }
 .class-block.preview { opacity: .65; border: 1.5px dashed #497f6c; pointer-events: none; z-index: 6; }
 .class-block.conflicting { box-shadow: inset 2px 0 0 #c17968; }
 .class-block.manual-event { border-left: 2px solid #678d84; }

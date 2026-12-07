@@ -21,15 +21,12 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     ];
     const byId = id => document.getElementById(id);
     const maxEventPeriod = 20;
+    const defaultGrid = { firstPeriod: 1, lastPeriod: 9, dayCount: 6 };
     let catalog = [];
     let courseFilters = null;
     let coursesByKey = new Map();
     let colors = new Map();
-    let catalogLastPeriod = 9;
-    let catalogDayCount = 5;
-    let firstPeriod = 1;
-    let lastPeriod = 9;
-    let dayCount = 5;
+    let { firstPeriod, lastPeriod, dayCount } = defaultGrid;
     let eventDraftId = "";
     let nameMode = "create";
     let nameSort = false;
@@ -346,9 +343,10 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     }
 
     function buildGrid() {
-        byId("week-grid").style.setProperty("--day-count", dayCount);
+        const periodCount = lastPeriod - firstPeriod + 1;
         document.documentElement.style.setProperty("--day-count", dayCount);
-        document.documentElement.style.setProperty("--period-count", lastPeriod - firstPeriod + 1);
+        document.documentElement.style.setProperty("--period-count", periodCount);
+        byId("week-container").classList.toggle("compact-periods", periodCount > 12);
         let html = '<div class="week-corner">교시</div>';
         for (let day = 0; day < dayCount; day++) html += `<div class="week-day">${days[day]}</div>`;
         for (let period = firstPeriod; period <= lastPeriod; period++) {
@@ -360,9 +358,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     }
 
     function fitGridToSchedule(entries) {
-        let nextDayCount = catalogDayCount;
-        let nextFirstPeriod = 1;
-        let nextLastPeriod = catalogLastPeriod;
+        let { dayCount: nextDayCount, firstPeriod: nextFirstPeriod, lastPeriod: nextLastPeriod } = defaultGrid;
         for (const entry of entries) {
             for (const meeting of entry.meetings) {
                 nextDayCount = Math.max(nextDayCount, meeting.day);
@@ -1009,8 +1005,6 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
                 }
             });
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
-            catalogLastPeriod = Math.max(9, data.maxPeriod);
-            catalogDayCount = catalog.some(course => course.meetings.some(meeting => meeting.day > 5)) ? 7 : 5;
             const codes = [...new Set(catalog.map(course => course.code))].sort();
             colors = new Map(codes.map((code, index) => [code, palette[index % palette.length]]));
             renderAll();
