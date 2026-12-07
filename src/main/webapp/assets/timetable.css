@@ -48,6 +48,10 @@ button { border: 0; background: none; }
 .site-shortcut img { display: block; border-radius: 5px; }
 .header-actions { margin-left: auto; display: flex; gap: 16px; align-items: center; }
 .student-summary { color: #59736a; font-size: .8125rem; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.affiliation-button { color: var(--accent-dark); }
+.affiliation-dialog { width: min(420px, calc(100% - 30px)); }
+.affiliation-fields { display: grid; gap: 8px 11px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.affiliation-fields label:last-child { grid-column: 1 / -1; }
 .timetable-account { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .session-controls { display: flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; font-size: .8125rem; }
 .session-remaining { min-width: 5ch; color: var(--accent-dark); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }

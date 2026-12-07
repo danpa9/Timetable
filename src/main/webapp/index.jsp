@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=catalog-filters-1">
-    <script type="module" src="assets/timetable.js?v=catalog-filters-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=affiliation-1">
+    <script type="module" src="assets/timetable.js?v=affiliation-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -32,6 +32,7 @@
                     <button class="button secondary session-refresh" id="session-refresh" type="button" aria-label="로그인 시간 갱신" disabled>갱신</button>
                 </div>
                 <span id="student-summary" class="student-summary"></span>
+                <button class="text-button affiliation-button" id="open-affiliation" type="button" hidden>소속 등록</button>
             </div>
             <span id="completed-summary" class="completed-summary" hidden></span>
             <a href="admin.jsp" class="text-button admin-link" id="admin-link" hidden>개설강좌 관리</a>
@@ -129,6 +130,20 @@
     </main>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="affiliation-dialog" class="dialog affiliation-dialog" aria-labelledby="affiliation-title">
+        <form id="affiliation-form">
+            <div class="dialog-heading"><h2 id="affiliation-title">소속 등록</h2><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+            <p class="subtle">현재 단과대학과 학과·학부를 선택하세요.</p>
+            <div class="affiliation-fields" data-affiliation-fields>
+                <label><span class="field-label">단과대학</span><select class="text-input" name="college" required disabled></select></label>
+                <label><span class="field-label">학과·학부</span><select class="text-input" name="departmentName" required disabled></select></label>
+                <label hidden><span class="field-label">전공</span><select class="text-input" name="major" disabled></select></label>
+            </div>
+            <p id="affiliation-error" class="event-error" role="alert"></p>
+            <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button id="save-affiliation" class="button primary" type="submit" disabled>소속 저장</button></div>
+        </form>
+    </dialog>
 
     <dialog id="name-dialog" class="dialog name-dialog" aria-labelledby="name-dialog-title">
         <form id="name-form">

@@ -7,7 +7,6 @@
 .auth-card .field-label { margin-top: 17px; }
 .auth-card .text-input { height: 46px; }
 .auth-card select { background: white; }
-.auth-field-row { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
 .auth-submit { width: 100%; min-height: 46px; margin-top: 25px; }
 .auth-help { margin-top: 7px; color: #526862; font-size: .875rem; line-height: 1.45; }
 .auth-error { font-size: .8125rem; line-height: 1.65; color: #b26559; margin-top: 18px; }

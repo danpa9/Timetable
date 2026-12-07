@@ -1,4 +1,5 @@
 import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
+import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
 (() => {
     "use strict";
@@ -38,6 +39,7 @@ import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
     let importMentoringCount = null;
     let uploadController = null;
     let studentId = "";
+    let affiliationSelector = null;
     let csrfToken = "";
     let sessionDeadline = 0;
     let mutationBusy = false;
@@ -80,6 +82,55 @@ import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
             localStorage.setItem(preferencePrefix + studentId,
                 JSON.stringify({ activeId: state.activeId, hideCompleted: state.hideCompleted, filters: courseFilters?.preferences() }));
         } catch (error) { /* DB data remains available when browser preferences cannot be stored. */ }
+    }
+
+    function renderStudent(student) {
+        const summary = byId("student-summary");
+        summary.textContent = student.name + " · " + student.grade + "학년";
+        summary.title = [studentId, student.college, student.departmentName,
+            student.major === student.departmentName ? "" : student.major].filter(Boolean).join(" · ");
+        byId("open-affiliation").hidden = Boolean(student.college && student.departmentName);
+    }
+
+    function bindAffiliation() {
+        const open = byId("open-affiliation");
+        const dialog = byId("affiliation-dialog");
+        const form = byId("affiliation-form");
+        const submit = byId("save-affiliation");
+        const message = byId("affiliation-error");
+        open.addEventListener("click", async () => {
+            dialog.showModal();
+            if (affiliationSelector) return;
+            open.disabled = true;
+            message.textContent = "소속 목록을 불러오는 중입니다.";
+            try {
+                const departments = await requestApi("departments");
+                affiliationSelector = createAffiliationSelector(form.querySelector("[data-affiliation-fields]"), departments);
+                message.textContent = "";
+                submit.disabled = false;
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                open.disabled = false;
+            }
+        });
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!affiliationSelector || submit.disabled) return;
+            message.textContent = "";
+            submit.disabled = true;
+            try {
+                const session = await requestApi("affiliation", affiliationSelector.value());
+                if (!session.authenticated) { location.replace("login.jsp"); return; }
+                renderStudent(session.user);
+                dialog.close();
+                toast("소속을 저장했습니다.");
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
     }
 
     function renderSessionTime() {
@@ -684,6 +735,7 @@ import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
     }
 
     function bindEvents() {
+        bindAffiliation();
         byId("hide-completed").checked = state.hideCompleted;
         byId("hide-completed").addEventListener("change", event => {
             state.hideCompleted = event.target.checked;
@@ -905,8 +957,7 @@ import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
             byId("session-refresh").disabled = false;
             window.setInterval(renderSessionTime, 1000);
             byId("admin-link").hidden = session.user.role !== "ADMIN";
-            byId("student-summary").textContent = session.user.name + " · " + session.user.grade + "학년";
-            byId("student-summary").title = studentId + " · " + session.user.major;
+            renderStudent(session.user);
             const [data, workspace] = await Promise.all([requestApi("catalog"), requestApi("workspace")]);
             const preferences = readPreferences();
             state.hideCompleted = preferences.hideCompleted === true;

@@ -205,21 +205,30 @@ public final class CatalogDao {
             connection.setReadOnly(true);
             connection.setAutoCommit(false);
             try {
-                Catalog courses = load(connection);
-                List<Department> departments = new ArrayList<>();
-                try (var statement = connection.prepareStatement("""
-                        SELECT college, department_name, major FROM department ORDER BY college, department_name, major
-                        """); var rows = statement.executeQuery()) {
-                    while (rows.next()) {
-                        departments.add(new Department(rows.getString("college"), rows.getString("department_name"),
-                                rows.getString("major")));
-                    }
-                }
-                return new CatalogWithDepartments(courses, List.copyOf(departments));
+                return new CatalogWithDepartments(load(connection), loadDepartments(connection));
             } finally {
                 connection.rollback();
             }
         }
+    }
+
+    public List<Department> loadDepartments() throws SQLException {
+        try (var connection = database.open()) {
+            return loadDepartments(connection);
+        }
+    }
+
+    private List<Department> loadDepartments(Connection connection) throws SQLException {
+        List<Department> departments = new ArrayList<>();
+        try (var statement = connection.prepareStatement("""
+                SELECT college, department_name, major FROM department ORDER BY college, department_name, major
+                """); var rows = statement.executeQuery()) {
+            while (rows.next()) {
+                departments.add(new Department(rows.getString("college"), rows.getString("department_name"),
+                        rows.getString("major")));
+            }
+        }
+        return List.copyOf(departments);
     }
 
     public Catalog load(Connection connection) throws SQLException {

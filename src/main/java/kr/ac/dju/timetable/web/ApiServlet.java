@@ -23,6 +23,7 @@ import kr.ac.dju.timetable.dao.StudentDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao.EventTime;
 import kr.ac.dju.timetable.dao.WorkspaceDao.ManualEvent;
+import kr.ac.dju.timetable.model.Department;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
 import kr.ac.dju.timetable.service.CatalogFilters;
@@ -64,6 +65,7 @@ public final class ApiServlet extends HttpServlet {
                 case "/session" -> sessionInfo(request);
                 case "/workspace" -> workspaces.load(studentId(request));
                 case "/catalog" -> catalogWithFilters();
+                case "/departments" -> catalog.loadDepartments();
                 default -> throw new AppException(404, "요청한 기능을 찾을 수 없습니다.");
             };
             Json.send(response, 200, result);
@@ -95,7 +97,11 @@ public final class ApiServlet extends HttpServlet {
             Object result = switch (path) {
                 case "/login" -> login(request, students.authenticate(studentNumber(body), password(body, false)));
                 case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, true),
-                        text(body, "name", 40), grade(body), text(body, "major", 120)));
+                        text(body, "name", 40), grade(body), affiliation(body)));
+                case "/affiliation" -> {
+                    students.saveAffiliation(studentId(request), affiliation(body));
+                    yield sessionInfo(request);
+                }
                 case "/session/refresh" -> {
                     studentId(request);
                     yield Map.of("ok", true);
@@ -187,6 +193,12 @@ public final class ApiServlet extends HttpServlet {
 
     private String optionalText(JsonObject body, String key, int max) {
         return !body.has(key) || body.get(key).isJsonNull() ? null : text(body, key, max);
+    }
+
+    private Department affiliation(JsonObject body) {
+        String major = optionalText(body, "major", 120);
+        return new Department(text(body, "college", 120), text(body, "departmentName", 120),
+                major == null ? "" : major);
     }
 
     private String studentNumber(JsonObject body) {

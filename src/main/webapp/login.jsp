@@ -7,7 +7,7 @@
     <title>로그인 · 시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css">
     <link rel="stylesheet" href="assets/auth.css">
-    <script src="assets/auth.js" defer></script>
+    <script type="module" src="assets/auth.js?v=affiliation-1"></script>
 </head>
 <body class="auth-body">
     <main class="auth-layout">

@@ -1,9 +1,13 @@
+import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
+
 (() => {
     "use strict";
     const form = document.getElementById("auth-form");
     const button = document.getElementById("auth-submit");
     const errorMessage = document.getElementById("auth-error");
+    const registering = form.dataset.mode === "register";
     let csrfToken = "";
+    let affiliation;
     let submitting = false;
 
     function showError(message) {
@@ -18,9 +22,14 @@
             const session = await response.json();
             if (session.authenticated) { location.replace("./"); return; }
             csrfToken = session.csrfToken;
+            if (registering) {
+                const response = await fetch("api/departments", { cache: "no-store", signal: AbortSignal.timeout(20000) });
+                if (!response.ok) throw new Error("소속 목록을 불러오지 못했습니다.");
+                affiliation = createAffiliationSelector(form.querySelector("[data-affiliation-fields]"), await response.json());
+            }
             button.disabled = false;
         } catch (error) {
-            showError("서버에 연결하지 못했습니다. 페이지를 새로고침하세요.");
+            showError((error.message || "서버에 연결하지 못했습니다.") + " 페이지를 새로고침하세요.");
         }
     }
 
@@ -28,8 +37,9 @@
         event.preventDefault();
         if (submitting || !csrfToken) return;
         const payload = Object.fromEntries(new FormData(form));
-        const registering = form.dataset.mode === "register";
         if (registering) {
+            try { Object.assign(payload, affiliation.value()); }
+            catch (error) { showError(error.message); return; }
             const password = payload.password;
             if ([...password].length < 8 || password.length > 128) {
                 showError("비밀번호는 8자 이상 128자 이하로 입력하세요.");
