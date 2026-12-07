@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=affiliation-1">
-    <script type="module" src="assets/timetable.js?v=affiliation-1"></script>
+    <script type="module" src="assets/timetable.js?v=affiliation-filter-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -65,7 +65,7 @@
                 <details class="filter-popup" id="department-filter"></details>
                 <label class="toggle-label"><input id="hide-completed" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
                 <label class="toggle-label" title="현재 시간표와 교시가 겹치거나 이미 담은 과목의 분반을 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>겹치지 않는 강좌만</span></label>
-                <label class="toggle-label"><input id="hide-other-departments" type="checkbox" disabled><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
+                <label class="toggle-label"><input id="hide-other-departments" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
                 <label class="toggle-label"><input id="show-canceled" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>폐강 강좌 표시</span></label>
                 <button class="text-button" id="reset-filters" type="button">초기화</button>
             </div>

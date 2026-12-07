@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=catalog-filters-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=affiliation-filter-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 
 (() => {
@@ -39,6 +39,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     let importMentoringCount = null;
     let uploadController = null;
     let studentId = "";
+    let studentProfile = null;
     let affiliationSelector = null;
     let csrfToken = "";
     let sessionDeadline = 0;
@@ -85,6 +86,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
     }
 
     function renderStudent(student) {
+        studentProfile = student;
         const summary = byId("student-summary");
         summary.textContent = student.name + " · " + student.grade + "학년";
         summary.title = [studentId, student.college, student.departmentName,
@@ -123,6 +125,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
                 const session = await requestApi("affiliation", affiliationSelector.value());
                 if (!session.authenticated) { location.replace("login.jsp"); return; }
                 renderStudent(session.user);
+                renderCatalog();
                 dialog.close();
                 toast("소속을 저장했습니다.");
             } catch (error) {
@@ -964,7 +967,7 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
             byId("hide-completed").checked = state.hideCompleted;
             applyWorkspace(workspace, preferences.activeId);
             catalog = data.courses;
-            courseFilters = createCatalogFilters(catalog, preferences.filters, () => {
+            courseFilters = createCatalogFilters(catalog, preferences.filters, () => studentProfile, () => {
                 state.hideCompleted = byId("hide-completed").checked;
                 setPreview(null);
                 savePreferences();

@@ -1,3 +1,5 @@
+import { isCommonOffering, makeAffiliationMatcher } from "./course-affiliation.js?v=affiliation-filter-1";
+
 const days = ["월", "화", "수", "목", "금", "토", "일"];
 const liberalAreas = [
     ["리버럴아츠 기본", ["기초학업", "혜화인성", "균형중점"]],
@@ -12,7 +14,7 @@ const areaKey = (area, subarea) => area + "/" + subarea;
 function departmentPath(course) {
     const { offeringCollege: college = "", offeringDepartment: department = "", offeringMajor: major = "" } = course.source ?? {};
     const path = [college.trim(), department.trim(), major.trim()];
-    if (path.includes("공통대학") || path.includes("공통학과")) return [departmentCommon];
+    if (isCommonOffering(course.source ?? {})) return [departmentCommon];
     const names = path.filter((name, index) => name && path.indexOf(name) === index);
     return names.length ? names : ["미분류"];
 }
@@ -47,13 +49,15 @@ function groupValues(entries) {
     return new Map(entries.map(([value, label]) => [value, label]));
 }
 
-export function createCatalogFilters(catalog, saved, onChange) {
+export function createCatalogFilters(catalog, saved, getStudent, onChange) {
     const search = byId("search");
     const showCanceled = byId("show-canceled");
     const hideOverlap = byId("hide-overlap");
     const hideCompleted = byId("hide-completed");
+    const hideOtherDepartments = byId("hide-other-departments");
     const dropdowns = [];
     const paths = catalog.map(departmentPath);
+    const offeringsByPath = new Map(paths.map((path, index) => [JSON.stringify(path), catalog[index].source]));
     const membership = new Map(catalog.map((course, index) => [course, {
         category: [course.filters.category],
         liberal: [areaKey(course.filters.area, course.filters.subarea)],
@@ -103,6 +107,7 @@ export function createCatalogFilters(catalog, saved, onChange) {
     search.value = typeof saved?.search === "string" ? saved.search : "";
     hideOverlap.checked = saved?.hideOverlap === true;
     showCanceled.checked = saved?.showCanceled === true;
+    hideOtherDepartments.checked = saved?.hideOtherDepartments === true;
 
     function selectionLabel(id) {
         const group = groups.get(id);
@@ -141,6 +146,7 @@ export function createCatalogFilters(catalog, saved, onChange) {
         }
         if (hideCompleted.checked) chips.push("이수 과목 제외");
         if (hideOverlap.checked) chips.push("겹치지 않는 강좌만");
+        if (hideOtherDepartments.checked) chips.push("타 학과 과목 숨기기");
         if (showCanceled.checked) chips.push("폐강 강좌 표시");
         byId("filter-chips").replaceChildren(...chips.map(text => element("span", text, "filter-chip")));
         byId("filter-chips").hidden = chips.length === 0;
@@ -243,9 +249,10 @@ export function createCatalogFilters(catalog, saved, onChange) {
     search.addEventListener("input", changed);
     hideOverlap.addEventListener("change", changed);
     showCanceled.addEventListener("change", changed);
+    hideOtherDepartments.addEventListener("change", changed);
     byId("reset-filters").addEventListener("click", () => {
         search.value = "";
-        hideCompleted.checked = hideOverlap.checked = showCanceled.checked = false;
+        hideCompleted.checked = hideOverlap.checked = showCanceled.checked = hideOtherDepartments.checked = false;
         for (const id of groups.keys()) setGroup(id, null);
         changed();
     });
@@ -258,6 +265,7 @@ export function createCatalogFilters(catalog, saved, onChange) {
                 search: search.value,
                 hideOverlap: hideOverlap.checked,
                 showCanceled: showCanceled.checked,
+                hideOtherDepartments: hideOtherDepartments.checked,
                 groups: Object.fromEntries([...groups.keys()].filter(id => !isFull(id)).map(id => [id, selectedValues(id)]))
             };
         },
@@ -265,6 +273,9 @@ export function createCatalogFilters(catalog, saved, onChange) {
             const query = search.value.trim().toLocaleLowerCase("ko");
             const showClosed = showCanceled.checked;
             const activeGroups = [...groups].filter(([id]) => !isFull(id) && (id !== "liberal" || availableLiberal()));
+            const selectedOfferings = isFull("department") ? [] : selectedValues("department")
+                .map(value => offeringsByPath.get(value)).filter(Boolean);
+            const affiliationMatcher = hideOtherDepartments.checked ? makeAffiliationMatcher(getStudent(), selectedOfferings) : null;
             return course => {
                 if (!showClosed && !course.offered) return false;
                 if (query && ![course.name, course.code, course.professor, ...course.meetings.map(meeting => meeting.room)]
@@ -278,7 +289,7 @@ export function createCatalogFilters(catalog, saved, onChange) {
                         : relevant.some(value => group.checked.has(value));
                     if (!matches) return false;
                 }
-                return true;
+                return !affiliationMatcher || affiliationMatcher(course).visible;
             };
         }
     };
