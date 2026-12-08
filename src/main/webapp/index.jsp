@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=catalog-reference-2">
-    <script type="module" src="assets/timetable.js?v=catalog-reference-2"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-row-colors-1">
+    <script type="module" src="assets/timetable.js?v=catalog-row-colors-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -55,7 +55,7 @@
                         <form id="save-filter-form">
                             <label for="save-filter-name" class="sr-only">필터 이름</label>
                             <input id="save-filter-name" type="text" class="text-input" placeholder="필터 이름" maxlength="40" required autocomplete="off">
-                            <button type="submit" class="button primary">저장</button>
+                            <button type="submit" class="button secondary">저장</button>
                         </form>
                         <p id="save-filter-message" class="subtle" role="status" hidden></p>
                         <p id="saved-filters-empty" class="subtle">저장한 필터가 없습니다.</p>
@@ -196,7 +196,11 @@
     </dialog>
 
     <dialog id="course-dialog" class="dialog course-dialog" aria-labelledby="course-dialog-title">
-        <div class="dialog-heading"><h2 id="course-dialog-title">강좌 정보</h2><button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button></div>
+        <div class="dialog-heading course-dialog-heading">
+            <h2 id="course-dialog-title" tabindex="-1" autofocus>강좌 정보</h2>
+            <div class="course-dialog-primary" id="course-dialog-primary"></div>
+            <button type="button" class="icon-button" data-close-dialog aria-label="닫기">×</button>
+        </div>
         <div id="course-dialog-body"></div>
         <div class="dialog-actions" id="course-dialog-actions"></div>
     </dialog>

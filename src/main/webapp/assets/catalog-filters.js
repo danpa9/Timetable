@@ -170,7 +170,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
     const groups = new Map([
         ["category", ["이수구분", labeled([...ownCategoryByGeneral.values(), ...standardCategories])]],
         ["liberal", ["교양영역", liberalAreas.flatMap(([area, subareas]) => subareas.map(subarea => [areaKey(area, subarea), subarea]))]],
-        ["year", ["학년", [...[1, 2, 3, 4, 5].map(value => [String(value), value + "학년"]), ["allYears", "전 학년 대상"]]]],
+        ["year", ["학년", [...[1, 2, 3, 4, 5, 6].map(value => [String(value), value + "학년"]), ["allYears", "전 학년 대상"]]]],
         ["day", ["요일", [...days.slice(0, dayCount).map((value, index) => [String(index + 1), value]), ["unscheduled", "시간 미정"]]]],
         ["credit", ["학점", [["0", "0학점"], ["1", "1학점"], ["2", "2학점"], ["3", "3학점"], ["4+", "4학점 이상"]]]],
         ["lecture", ["수업 형태", labeled(["오프라인", "블렌디드", "사이버강의", "온라인", "미분류"])]],
@@ -222,24 +222,36 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         sync();
     }
 
-    function filterSettings() {
+    function defaultYears() {
+        const grade = Number(getStudent()?.grade);
+        if (!Number.isInteger(grade) || grade < 1) return null;
+        return [...groups.get("year").options.keys()].filter(value => value === "allYears" || Number(value) <= grade);
+    }
+
+    function filterSettings(forPreset = false) {
+        const years = groups.get("year");
+        const defaultSelection = defaultYears() ?? [...years.options.keys()];
+        const hasDefaultYears = years.checked.size === defaultSelection.length
+            && defaultSelection.every(value => years.checked.has(value));
+        const selectedGroups = [...groups.keys()].filter(id => id === "year" ? forPreset || !hasDefaultYears : !isFull(id));
         return {
             search: search.value,
             hideOverlap: hideOverlap.checked,
             showCanceled: showCanceled.checked,
             hideOtherDepartments: hideOtherDepartments.checked,
-            groups: Object.fromEntries([...groups.keys()].filter(id => !isFull(id)).map(id => [id, selectedValues(id)]))
+            groups: Object.fromEntries(selectedGroups.map(id => [id, selectedValues(id)]))
         };
     }
 
-    function restoreFilters(settings) {
+    function restoreFilters(settings, fromPreset = false) {
         search.value = typeof settings?.search === "string" ? settings.search : "";
         hideOverlap.checked = settings?.hideOverlap ?? hideOverlap.defaultChecked;
         showCanceled.checked = settings?.showCanceled ?? showCanceled.defaultChecked;
         hideOtherDepartments.checked = settings?.hideOtherDepartments ?? hideOtherDepartments.defaultChecked;
         for (const id of groups.keys()) {
             const values = settings?.groups?.[id];
-            setGroup(id, Array.isArray(values) ? values : null);
+            const defaults = id === "year" && !fromPreset ? defaultYears() : null;
+            setGroup(id, Array.isArray(values) ? values : defaults);
         }
     }
 
@@ -404,9 +416,9 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
     });
     const savedFilters = mountSavedFilters(
         saved?.presets,
-        () => ({ ...filterSettings(), hideCompleted: hideCompleted.checked }),
+        () => ({ ...filterSettings(true), hideCompleted: hideCompleted.checked }),
         settings => {
-            restoreFilters(settings);
+            restoreFilters(settings, true);
             hideCompleted.checked = settings.hideCompleted ?? hideCompleted.defaultChecked;
             changed();
         },

@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=own-major-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=year-default-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 
@@ -30,6 +30,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     let eventDraftId = "";
     let nameMode = "create";
     let nameSort = false;
+    let inspectedCourseKey = "";
     let previewKey = null;
     let toastTimer;
     let pendingConfirm = null;
@@ -321,7 +322,8 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             const added = selected.has(key);
             const replacement = !added && selectedCodes.has(course.code);
             const buttonLabel = added ? "제거" : replacement ? "분반 교체" : "추가";
-            const classes = [added ? "selected" : "", !course.offered ? "cancelled" : ""].filter(Boolean).join(" ");
+            const classes = [added ? "selected" : "", !course.offered ? "cancelled" : "",
+                key === inspectedCourseKey ? "inspected" : ""].filter(Boolean).join(" ");
             const courseCategory = course.filters.category || "미확인";
             const category = escapeHtml(courseCategory);
             const professor = course.professor || "미정";
@@ -461,15 +463,17 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             for (const event of events) {
                 const course = event.course;
                 const preview = previewCourse === course;
+                const category = course.filters?.category;
+                const isMajor = category === "전공필수" || category === "전공선택";
                 const length = event.end - event.start + 1;
                 const color = course.manualId ? palette[parseInt(course.manualId.slice(0, 8), 16) % palette.length] : colors.get(course.code);
-                const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 2px);height:calc(${length / periodRows * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);background:${color}`;
+                const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 2px);height:calc(${length / periodRows * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);--course-color:${color}`;
                 const label = course.name + (course.manualId ? " · 직접 추가" : " " + course.section + "분반");
                 const time = eventTimeLabel({ day, start: event.start, end: event.end });
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
                 const description = [label, time, details].filter(Boolean).join(", ");
                 const data = course.manualId ? `data-event-id="${escapeHtml(course.manualId)}"` : `data-key="${escapeHtml(keyOf(course))}"`;
-                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}</button>`;
+                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}</button>`;
             }
             html += "</div>";
         }
@@ -556,6 +560,14 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         } else apply();
     }
 
+    function openCourseDialog({ primary = "", footer = "" }) {
+        byId("course-dialog-primary").innerHTML = primary;
+        byId("course-dialog-actions").innerHTML = footer;
+        const dialog = byId("course-dialog");
+        dialog.showModal();
+        dialog.scrollTop = 0;
+    }
+
     function showCourse(course) {
         if (!course) return;
         renderWeek();
@@ -597,8 +609,9 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         ];
         byId("course-dialog-body").innerHTML = `<div class="course-detail-name">${escapeHtml(course.name)}</div><div class="course-detail-code">${escapeHtml(course.code)} · ${escapeHtml(course.section)}분반</div><dl class="course-details course-source-details">${details.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value || "—")}</dd>`).join("")}</dl>`
             + (alternatives.length ? '<div class="section-options"><h3>다른 분반 비교</h3>' + alternatives.map(other => `<div class="section-option"><span>${escapeHtml(other.section)}분반 · ${escapeHtml(other.professor)}<small>${escapeHtml(scheduleLabel(other))}</small></span><button type="button" class="button secondary" data-section-key="${escapeHtml(keyOf(other))}">${selected ? "이 분반으로 교체" : "이 분반 선택"}</button></div>`).join("") + "</div>" : "");
-        byId("course-dialog-actions").innerHTML = `<button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button ${selected ? "secondary danger-text" : "primary"}" data-course-choice="${escapeHtml(keyOf(course))}" ${course.offered || selected ? "" : "disabled"}>${selected ? "시간표에서 제거" : course.offered ? "시간표에 추가" : "폐강 강좌"}</button>`;
-        byId("course-dialog").showModal();
+        openCourseDialog({
+            primary: `<button type="button" class="button ${selected ? "secondary danger-text" : "primary"}" data-course-choice="${escapeHtml(keyOf(course))}" ${course.offered || selected ? "" : "disabled"}>${selected ? "시간표에서 제거" : course.offered ? "시간표에 추가" : "폐강 강좌"}</button>`
+        });
     }
 
     function showManualEvent(event) {
@@ -611,8 +624,9 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         ].filter(([, value]) => value);
         byId("course-dialog-title").textContent = "일정 정보";
         byId("course-dialog-body").innerHTML = `<div class="course-detail-name">${escapeHtml(event.name)}</div><div class="course-detail-code">직접 추가한 일정</div><dl class="course-details">${details.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>`;
-        byId("course-dialog-actions").innerHTML = `<button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button secondary danger-text" data-event-remove="${escapeHtml(event.id)}">시간표에서 제거</button>`;
-        byId("course-dialog").showModal();
+        openCourseDialog({
+            footer: `<button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button secondary danger-text" data-event-remove="${escapeHtml(event.id)}">시간표에서 제거</button>`
+        });
     }
 
     function updateEventTimeRows() {
@@ -812,11 +826,20 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         });
         byId("sort-name").addEventListener("click", () => { nameSort = !nameSort; renderCatalog(); });
         byId("course-rows").addEventListener("click", event => {
+            const row = event.target.closest("tr[data-key]");
+            if (!row) return;
             const button = event.target.closest("[data-action]");
-            if (!button || button.disabled) return;
-            const course = coursesByKey.get(button.closest("tr").dataset.key);
-            if (button.dataset.action === "details") showCourse(course);
-            else chooseCourse(course);
+            const key = row.dataset.key;
+            if (button?.dataset.action === "toggle") {
+                if (!button.disabled) chooseCourse(coursesByKey.get(key));
+                return;
+            }
+            if (inspectedCourseKey !== key) {
+                event.currentTarget.querySelector(".inspected")?.classList.remove("inspected");
+                inspectedCourseKey = key;
+                row.classList.add("inspected");
+            }
+            if (button) showCourse(coursesByKey.get(key));
         });
         byId("course-rows").addEventListener("mouseover", event => {
             const row = event.target.closest("tr[data-key]");
@@ -843,8 +866,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         byId("show-untimed").addEventListener("click", () => {
             byId("course-dialog-title").textContent = "정해진 시간 없는 일정";
             byId("course-dialog-body").innerHTML = `<ul class="untimed-dialog-list">${untimedEvents().map(untimedEventItem).join("")}</ul>`;
-            byId("course-dialog-actions").innerHTML = '<button type="button" class="button secondary" data-close-dialog>닫기</button>';
-            byId("course-dialog").showModal();
+            openCourseDialog({ footer: '<button type="button" class="button secondary" data-close-dialog>닫기</button>' });
         });
         byId("timetable-select").addEventListener("change", event => {
             state.activeId = event.currentTarget.value;
@@ -947,8 +969,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             const overlapNote = currentTable().allowOverlap ? "이 시간표는 시간 겹침을 허용합니다."
                 : "기존 겹침은 유지되고, 새 겹침만 차단됩니다.";
             byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts([...selectedCourses(), ...manualEvents()]).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + (course.manualId ? " (직접 추가)" : " " + course.section + "분반"))).join(" · ")}</li>`).join("") + `</ul><p class="subtle import-note">${overlapNote}</p>`;
-            byId("course-dialog-actions").innerHTML = '<button type="button" class="button primary" data-close-dialog>확인</button>';
-            byId("course-dialog").showModal();
+            openCourseDialog({ footer: '<button type="button" class="button primary" data-close-dialog>확인</button>' });
         });
         byId("open-completed").addEventListener("click", () => byId("completed-dialog").showModal());
         byId("completed-dialog").addEventListener("close", () => {
