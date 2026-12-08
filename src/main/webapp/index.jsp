@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=week-range-1">
-    <script type="module" src="assets/timetable.js?v=week-range-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-reference-2">
+    <script type="module" src="assets/timetable.js?v=catalog-reference-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -74,8 +74,8 @@
             </div>
         </section>
 
-        <div class="workspace">
-            <section class="catalog-panel panel" aria-labelledby="catalog-title">
+        <div class="workspace" id="workspace">
+            <section class="catalog-panel panel" id="catalog-panel" aria-labelledby="catalog-title">
                 <div class="panel-heading catalog-heading">
                     <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
                     <button class="button secondary manual-event-button" id="new-manual-event" type="button" disabled><span aria-hidden="true">+</span>직접 일정 추가</button>
@@ -83,18 +83,32 @@
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
                         <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
-                        <colgroup><col class="col-action"><col><col class="col-section"><col class="col-category"><col class="col-year"><col class="col-professor"><col class="col-credits"><col class="col-schedule"><col class="col-room"></colgroup>
+                        <colgroup>
+                            <col class="col-action"><col class="col-identity"><col class="col-schedule"><col class="col-room">
+                            <col class="col-professor"><col class="col-category"><col class="col-year"><col class="col-credits">
+                            <col class="col-reference"><col class="col-hours"><col class="col-affiliation"><col class="col-reference">
+                            <col class="col-reference"><col class="col-remarks"><col class="col-limit">
+                        </colgroup>
                         <thead><tr>
-                            <th scope="col"><span class="sr-only">시간표 선택</span></th>
-                            <th scope="col"><button id="sort-name" type="button" class="sort-button">과목명 <span aria-hidden="true">↕</span></button></th>
-                            <th scope="col" class="center">분반</th><th scope="col">구분</th><th scope="col" class="center">학년</th><th scope="col">교수</th><th scope="col" class="center">학점</th><th scope="col">수업 시간</th><th scope="col">강의실</th>
+                            <th scope="col" class="pin-action"><span class="sr-only">시간표 선택</span></th>
+                            <th scope="col" class="pin-identity"><button id="sort-name" type="button" class="sort-button">과목명 <span aria-hidden="true">↕</span></button></th>
+                            <th scope="col">수업 시간</th><th scope="col">강의실</th><th scope="col">교수</th><th scope="col">이수구분</th>
+                            <th scope="col" class="center">학년</th><th scope="col" class="center">학점</th>
+                            <th scope="col">팀티칭</th>
+                            <th scope="col">강의시수(이론·실습)</th><th scope="col">대표교수 소속</th><th scope="col">과목구분</th>
+                            <th scope="col">모듈구분</th>
+                            <th scope="col">비고</th><th scope="col" title="업로드한 엑셀 기준">수강제한인원 <small>엑셀 기준</small></th>
                         </tr></thead>
                         <tbody id="course-rows"></tbody>
                     </table>
                     <div class="list-message" id="list-message" role="status">강좌를 불러오는 중입니다.</div>
                 </div>
-                <div class="catalog-footer"><span id="catalog-result" class="subtle"></span><span class="subtle">강좌를 선택해 시간표에 추가하세요</span></div>
+                <div class="catalog-footer"><span id="catalog-result" class="subtle"></span><span class="subtle">＋로 강좌 추가 · 좌우로 스크롤해 열 보기</span></div>
             </section>
+
+            <div class="panel-divider" id="panel-divider" role="separator" tabindex="0" aria-orientation="vertical"
+                 aria-label="개설강좌와 시간표 너비 조절" aria-controls="catalog-panel"
+                 title="드래그 또는 좌우 방향키로 너비 조절 · 더블클릭으로 초기화"></div>
 
             <section class="schedule-panel panel" aria-labelledby="schedule-title">
                 <h2 class="sr-only" id="schedule-title">내 시간표</h2>

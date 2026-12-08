@@ -31,8 +31,11 @@ public final class CatalogDao {
                 source_credits, source_offered, source_canceled, source_timetable, source_target_year,
                 offering_college, offering_department, offering_major, grade_evaluation, lecture_type,
                 team_teaching_flag, core_competency, delivery_type, pass_flag, teaching_flag, audience_type,
-                area, subarea, detail_area, remarks, syllabus_flag
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS incoming
+                area, subarea, detail_area, remarks, syllabus_flag,
+                theory_hours, practice_hours, professor_affiliation, course_type,
+                module_flag, lecture_evaluation_flag, course_preview, enrollment_limit
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
+                      ?,?,?,?,?,?,?,?) AS incoming
             ON DUPLICATE KEY UPDATE
                 course_name = incoming.course_name,
                 professor = incoming.professor,
@@ -60,7 +63,15 @@ public final class CatalogDao {
                 subarea = incoming.subarea,
                 detail_area = incoming.detail_area,
                 remarks = incoming.remarks,
-                syllabus_flag = incoming.syllabus_flag
+                syllabus_flag = incoming.syllabus_flag,
+                theory_hours = incoming.theory_hours,
+                practice_hours = incoming.practice_hours,
+                professor_affiliation = incoming.professor_affiliation,
+                course_type = incoming.course_type,
+                module_flag = incoming.module_flag,
+                lecture_evaluation_flag = incoming.lecture_evaluation_flag,
+                course_preview = incoming.course_preview,
+                enrollment_limit = incoming.enrollment_limit
             """;
 
     private final Database database;
@@ -178,6 +189,14 @@ public final class CatalogDao {
         section.setString(27, source.detailArea());
         section.setString(28, source.remarks());
         section.setString(29, source.syllabusFlag());
+        section.setString(30, source.theoryHours());
+        section.setString(31, source.practiceHours());
+        section.setString(32, source.professorAffiliation());
+        section.setString(33, source.courseType());
+        section.setString(34, source.moduleFlag());
+        section.setString(35, source.lectureEvaluationFlag());
+        section.setString(36, source.coursePreview());
+        section.setString(37, source.enrollmentLimit());
     }
 
     static void addDepartments(Connection connection, List<Department> departments) throws SQLException {
@@ -239,6 +258,14 @@ public final class CatalogDao {
                 + " ORDER BY s.course_code,s.section_no,t.weekday,CAST(t.period_code AS UNSIGNED)";
         try (var statement = connection.prepareStatement(sql);
              var result = statement.executeQuery()) {
+            var columns = result.getMetaData();
+            boolean hasReferences = false;
+            for (int column = 1; column <= columns.getColumnCount(); column++) {
+                if (columns.getColumnLabel(column).equalsIgnoreCase("enrollment_limit")) {
+                    hasReferences = true;
+                    break;
+                }
+            }
             while (result.next()) {
                 String key = result.getString("course_code") + ":" + result.getString("section_no");
                 Course course = courses.get(key);
@@ -248,7 +275,7 @@ public final class CatalogDao {
                     course = new Course(result.getString("course_code"), result.getString("section_no"),
                             result.getString("course_name"), empty(result.getString("professor")),
                             result.getBigDecimal("credits"), targetYear, empty(result.getString("category")),
-                            result.getBoolean("is_offered"), new ArrayList<>(), readSource(result));
+                            result.getBoolean("is_offered"), new ArrayList<>(), readSource(result, hasReferences));
                     courses.put(key, course);
                 }
                 String periodCode = result.getString("period_code");
@@ -269,7 +296,7 @@ public final class CatalogDao {
         return new Catalog(new ArrayList<>(courses.values()), maxPeriod);
     }
 
-    private static CourseSource readSource(ResultSet result) throws SQLException {
+    private static CourseSource readSource(ResultSet result, boolean hasReferences) throws SQLException {
         return new CourseSource(
                 empty(result.getString("source_credits")), empty(result.getString("source_offered")),
                 empty(result.getString("source_canceled")), empty(result.getString("source_timetable")),
@@ -281,7 +308,15 @@ public final class CatalogDao {
                 empty(result.getString("teaching_flag")), empty(result.getString("audience_type")),
                 empty(result.getString("area")), empty(result.getString("subarea")),
                 empty(result.getString("detail_area")), empty(result.getString("remarks")),
-                empty(result.getString("syllabus_flag")));
+                empty(result.getString("syllabus_flag")),
+                reference(result, "theory_hours", hasReferences), reference(result, "practice_hours", hasReferences),
+                reference(result, "professor_affiliation", hasReferences), reference(result, "course_type", hasReferences),
+                reference(result, "module_flag", hasReferences), reference(result, "lecture_evaluation_flag", hasReferences),
+                reference(result, "course_preview", hasReferences), reference(result, "enrollment_limit", hasReferences));
+    }
+
+    private static String reference(ResultSet result, String column, boolean hasReferences) throws SQLException {
+        return hasReferences ? empty(result.getString(column)) : "";
     }
 
     private static String empty(String value) { return value == null ? "" : value; }

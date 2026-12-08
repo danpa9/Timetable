@@ -55,6 +55,14 @@ CREATE TABLE IF NOT EXISTS course_section (
     source_canceled VARCHAR(120) NULL,
     source_timetable TEXT NULL,
     source_target_year VARCHAR(120) NULL,
+    theory_hours VARCHAR(30) NULL,
+    practice_hours VARCHAR(30) NULL,
+    professor_affiliation VARCHAR(120) NULL,
+    course_type VARCHAR(120) NULL,
+    module_flag VARCHAR(30) NULL,
+    lecture_evaluation_flag VARCHAR(30) NULL,
+    course_preview VARCHAR(120) NULL,
+    enrollment_limit VARCHAR(30) NULL,
     PRIMARY KEY (course_code, section_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

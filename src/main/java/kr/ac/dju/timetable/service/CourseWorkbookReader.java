@@ -122,6 +122,11 @@ public final class CourseWorkbookReader {
                 case "세부영역" -> "detailArea";
                 case "비고" -> "remarks";
                 case "강의계획서" -> "syllabusFlag";
+                case "강좌미리보기" -> "coursePreview";
+                case "수강제한인원" -> "enrollmentLimit";
+                case "강의평가여부" -> "lectureEvaluationFlag";
+                case "과목구분" -> "courseType";
+                case "모듈구분" -> "moduleFlag";
                 default -> null;
             };
             if (key != null) found.put(key, col);
@@ -140,12 +145,16 @@ public final class CourseWorkbookReader {
             String label = heading(formatter, first, start);
             if (label.equals("교양/전공소영역")) {
                 columns.putIfAbsent("detailArea", start + 1);
-            } else if (label.equals("개설학과정보") && merge.getLastRow() == header) {
+            } else if (merge.getLastRow() == header) {
                 for (int col = start; col <= last; col++) {
-                    String key = switch (heading(formatter, second, col)) {
-                        case "대학" -> "offeringCollege";
-                        case "학부(과)" -> "offeringDepartment";
-                        case "학과(전공)" -> "offeringMajor";
+                    String subheading = heading(formatter, second, col);
+                    String key = switch (label + "/" + subheading) {
+                        case "개설학과정보/대학" -> "offeringCollege";
+                        case "개설학과정보/학부(과)" -> "offeringDepartment";
+                        case "개설학과정보/학과(전공)" -> "offeringMajor";
+                        case "강의시수/이론" -> "theoryHours";
+                        case "강의시수/실습" -> "practiceHours";
+                        case "대표교수/소속" -> "professorAffiliation";
                         default -> null;
                     };
                     if (key != null) columns.putIfAbsent(key, col);
@@ -186,7 +195,15 @@ public final class CourseWorkbookReader {
                 rawValue(formatter, row, columns.get("subarea")),
                 rawValue(formatter, row, columns.get("detailArea")),
                 rawValue(formatter, row, columns.get("remarks")),
-                rawValue(formatter, row, columns.get("syllabusFlag")));
+                rawValue(formatter, row, columns.get("syllabusFlag")),
+                rawValue(formatter, row, columns.get("theoryHours")),
+                rawValue(formatter, row, columns.get("practiceHours")),
+                rawValue(formatter, row, columns.get("professorAffiliation")),
+                rawValue(formatter, row, columns.get("courseType")),
+                rawValue(formatter, row, columns.get("moduleFlag")),
+                rawValue(formatter, row, columns.get("lectureEvaluationFlag")),
+                rawValue(formatter, row, columns.get("coursePreview")),
+                rawValue(formatter, row, columns.get("enrollmentLimit")));
     }
 
     private String value(DataFormatter formatter, Row row, Map<String, Integer> columns, String key) {

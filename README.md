@@ -7,12 +7,16 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
 1. JDK 25 이상, Maven, Tomcat 10.1, MySQL 8을 준비합니다.
 2. 새 DB에는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에는 적용하지 않은 갱신 SQL을 번호순으로 실행한 뒤 갱신된 앱을 배포합니다.
    - `db/02_add_admin_role.sql`은 `student.role` 컬럼이 없는 DB에 실행합니다.
-   - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql`
+   - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql` → `08_add_catalog_reference_fields.sql`
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
 5. 앱을 처음 실행하면 빈 개설 분반 테이블에 전공 강좌 42개를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다. 회원가입에서 단과대학과 학과·학부를 고르고, 전공이 있는 학부에서는 전공도 선택합니다. 소속이 비어 있는 기존 계정은 로그인 후 **소속 등록**에서 저장합니다.
 
 ## 개설강좌 필터
+
+개설강좌 표를 가로로 스크롤하면 비고와 수강제한인원까지 볼 수 있습니다. 추가 버튼과 과목명은 왼쪽에 고정됩니다. 개설강좌와 시간표 사이의 경계선을 드래그하거나, 경계선에 초점을 맞춘 뒤 좌우 방향키를 눌러 너비를 바꿀 수 있습니다. 더블클릭하면 기본 비율로 돌아갑니다.
+
+기존 DB에 새로 추가된 참고 정보를 채우려면 관리 화면에서 같은 학기 전과목 엑셀을 다시 반영합니다. 수강제한인원은 업로드한 엑셀의 값입니다.
 
 과목명, 학수번호, 교수, 강의실로 검색할 수 있습니다. 체크박스와 토글은 개설강좌 목록에 적용되며, 마지막 설정은 계정별로 사용 중인 브라우저에 저장됩니다. 첫 화면에는 개설 중인 분반이 표시됩니다. 폐강 분반을 확인하려면 **폐강 강좌 표시**를 켭니다.
 
