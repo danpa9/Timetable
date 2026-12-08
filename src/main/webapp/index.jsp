@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=catalog-row-colors-1">
+    <link rel="stylesheet" href="assets/timetable.css?v=text-colors-2">
     <script type="module" src="assets/timetable.js?v=catalog-row-colors-1"></script>
 </head>
 <body>
@@ -211,12 +211,11 @@
     </dialog>
 
     <dialog id="completed-dialog" class="dialog completed-dialog" aria-labelledby="completed-dialog-title">
-        <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="subtle">이수한 과목을 확인하고 강좌 목록에서 제외하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
+        <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="completed-instructions">대전대학교 포털 &gt; 통합정보시스템 &gt; 졸업자가진단 &gt; 이수상황표 &gt; 엑셀 다운로드 후 입력하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
         <label class="upload-zone" id="upload-zone"><span class="document-icon large" aria-hidden="true"></span><strong>이수상황표 엑셀 파일 선택</strong><span class="subtle">.xls 또는 .xlsx · 최대 5MB</span><input id="completed-file" type="file" accept=".xls,.xlsx" class="sr-only"></label>
         <p id="import-message" class="import-message" role="status"></p>
         <p class="mentoring-preview" id="mentoring-preview" hidden></p>
         <div id="completed-preview" hidden><div class="import-summary"><label><input type="checkbox" id="select-all-completed" checked> 전체 선택</label><span id="import-count"></span></div><div class="import-scroll"><table class="import-table"><thead><tr><th>선택</th><th>학수번호</th><th>과목명</th></tr></thead><tbody id="completed-rows"></tbody></table></div><p class="subtle import-note">반복 수강할 과목은 체크를 해제하세요. 선택한 학수번호의 모든 분반을 숨깁니다.</p></div>
-        <p class="subtle import-note">등록 내용은 로그인한 학생의 이수 목록으로 저장됩니다.</p>
         <div class="dialog-actions"><button class="text-button danger-text" id="clear-completed" type="button" hidden>등록 해제</button><span class="action-spacer"></span><button type="button" class="button secondary" data-close-dialog>닫기</button><button type="button" class="button primary" id="apply-completed" disabled>선택한 과목 등록</button></div>
     </dialog>
 </body>

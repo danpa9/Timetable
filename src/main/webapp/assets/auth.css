@@ -14,4 +14,8 @@
 .auth-switch a { color: var(--accent); margin-left: 5px; text-decoration: none; font-weight: 600; }
 .auth-switch a:hover { text-decoration: underline; }
 .auth-school { text-align: center; margin-top: 24px; font-size: .75rem; color: #9ba8a0; }
+.auth-login .brand, .auth-login .auth-card h1 { color: #000000; }
+.auth-login .auth-switch a { color: var(--accent-text); }
+.auth-login .auth-submit { color: #000000; background: var(--accent-soft); border-color: #a9c9c0; }
+.auth-login .auth-submit:hover:not(:disabled) { background: #e2eee9; }
 @media (max-width: 500px) { .auth-layout { margin-top: 30px; } .auth-card { padding: 25px 22px; } }

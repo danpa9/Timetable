@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>개설강좌 관리 · 시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css">
-    <link rel="stylesheet" href="assets/admin.css">
+    <link rel="stylesheet" href="assets/timetable.css?v=text-colors-1">
+    <link rel="stylesheet" href="assets/admin.css?v=text-colors-1">
     <script src="assets/admin.js" defer></script>
 </head>
 <body class="admin-body">
