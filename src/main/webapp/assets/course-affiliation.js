@@ -14,6 +14,20 @@ export function isCommonOffering(source) {
     return offeringNames(source).some(name => commonNames.has(name));
 }
 
+export function makeOwnMajorMatcher(student) {
+    const college = normalizeName(student?.college);
+    const department = normalizeName(student?.departmentName);
+    const major = normalizeName(student?.major);
+    if (!college || !department) return null;
+
+    return source => {
+        if (isCommonOffering(source)) return false;
+        const [offeringCollege, offeringDepartment, offeringMajor] = offeringNames(source);
+        return offeringCollege === college && offeringDepartment === department
+            && (!offeringMajor || offeringMajor === department || offeringMajor === major);
+    };
+}
+
 export function makeAffiliationMatcher(student, selectedOfferings) {
     if (!student?.college || !student.departmentName) {
         return () => ({ visible: true, reason: "학생 소속이 등록되지 않았습니다." });

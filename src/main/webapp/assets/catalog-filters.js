@@ -1,4 +1,4 @@
-import { isCommonOffering, makeAffiliationMatcher } from "./course-affiliation.js?v=affiliation-filter-1";
+import { isCommonOffering, makeAffiliationMatcher, makeOwnMajorMatcher } from "./course-affiliation.js?v=own-major-1";
 
 const days = ["월", "화", "수", "목", "금", "토", "일"];
 const liberalAreas = [
@@ -6,6 +6,9 @@ const liberalAreas = [
     ["리버럴아츠 핵심", ["인문학", "사회과학", "자연과학"]]
 ];
 const departmentCommon = "공통 (교양 등)";
+const standardCategories = ["전공필수", "전공선택", "교양", "일반선택", "교직과목"];
+const ownCategoryByGeneral = new Map([["전공필수", "내 전공필수"], ["전공선택", "내 전공선택"]]);
+const generalCategoryByOwn = new Map([...ownCategoryByGeneral].map(([general, own]) => [own, general]));
 const buildingNames = new Map([
     ["1호관", "창학관"],
     ["2호관", "응용과학관"],
@@ -165,7 +168,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         return [value, name ? `${value} (${name})` : value];
     });
     const groups = new Map([
-        ["category", ["이수구분", labeled(["전공필수", "전공선택", "교양", "일반선택", "교직과목"])]],
+        ["category", ["이수구분", labeled([...ownCategoryByGeneral.values(), ...standardCategories])]],
         ["liberal", ["교양영역", liberalAreas.flatMap(([area, subareas]) => subareas.map(subarea => [areaKey(area, subarea), subarea]))]],
         ["year", ["학년", [...[1, 2, 3, 4, 5].map(value => [String(value), value + "학년"]), ["allYears", "전 학년 대상"]]]],
         ["day", ["요일", [...days.slice(0, dayCount).map((value, index) => [String(index + 1), value]), ["unscheduled", "시간 미정"]]]],
@@ -176,6 +179,8 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         ["department", ["개설학과", paths.map(path => [JSON.stringify(path), path.at(-1)])]]
     ].map(([id, [label, entries]]) => [id, { label, options: groupValues(entries), checked: new Set(), counts: new Map() }]));
     const departmentTree = makeDepartmentTree(paths);
+    const ownCategoryByCourse = new Map();
+    let matchOwnMajor = null;
 
     function selectedValues(id) {
         return [...groups.get(id).checked];
@@ -183,18 +188,38 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
 
     function isFull(id) {
         const group = groups.get(id);
+        if (id === "category") return standardCategories.every(value => group.checked.has(value));
         return group.checked.size === group.options.size;
     }
 
     function setGroup(id, values) {
         const group = groups.get(id);
-        group.checked = new Set(values === null ? group.options.keys() : values.filter(value => group.options.has(value)));
+        const defaults = id === "category" ? standardCategories : group.options.keys();
+        group.checked = new Set(values === null ? defaults : values.filter(value =>
+            group.options.has(value) && (id !== "category" || !generalCategoryByOwn.has(value) || matchOwnMajor)));
     }
 
     for (const [id, group] of groups) {
         for (const values of membership.values()) {
             for (const value of values[id]) group.counts.set(value, (group.counts.get(value) || 0) + 1);
         }
+    }
+
+    function refreshOwnMajor() {
+        matchOwnMajor = makeOwnMajorMatcher(getStudent());
+        ownCategoryByCourse.clear();
+        const counts = groups.get("category").counts;
+        for (const own of generalCategoryByOwn.keys()) counts.delete(own);
+        if (matchOwnMajor) {
+            for (const course of catalog) {
+                const own = ownCategoryByGeneral.get(course.filters.category);
+                if (own && matchOwnMajor(course.source)) {
+                    ownCategoryByCourse.set(course, own);
+                    counts.set(own, (counts.get(own) ?? 0) + 1);
+                }
+            }
+        }
+        sync();
     }
 
     function filterSettings() {
@@ -218,6 +243,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         }
     }
 
+    refreshOwnMajor();
     restoreFilters(saved);
 
     function selectionLabel(id) {
@@ -247,6 +273,11 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
                 item.input.checked = count === item.values.length;
                 item.input.indeterminate = count > 0 && count < item.values.length;
                 item.input.disabled = item.id === "liberal" && !availableLiberal();
+                if (item.id === "category" && generalCategoryByOwn.has(item.values[0])) {
+                    item.input.disabled = !matchOwnMajor;
+                    item.row.title = matchOwnMajor ? "" : "상단에서 소속을 등록하면 사용할 수 있습니다.";
+                    item.counter.textContent = group.counts.get(item.values[0]) ?? 0;
+                }
             }
         }
     }
@@ -256,6 +287,18 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         onChange();
     }
 
+    function selectCategory(value) {
+        const checked = groups.get("category").checked;
+        const general = generalCategoryByOwn.get(value);
+        if (general) {
+            if (isFull("category")) checked.clear();
+            checked.delete(general);
+        } else {
+            checked.delete(ownCategoryByGeneral.get(value));
+        }
+        checked.add(value);
+    }
+
     function option(dropdown, id, label, values) {
         const row = element("label", "", "filter-option");
         const input = element("input");
@@ -263,12 +306,14 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         if (values.length === 1) input.value = values[0];
         const group = groups.get(id);
         const count = values.reduce((sum, value) => sum + (group.counts.get(value) || 0), 0);
-        row.append(input, element("span", label), element("span", String(count), "filter-option-count"));
-        dropdown.inputs.push({ id, values, input });
+        const counter = element("span", String(count), "filter-option-count");
+        row.append(input, element("span", label), counter);
+        dropdown.inputs.push({ id, values, input, row, counter });
         input.addEventListener("change", () => {
             for (const value of values) {
-                if (input.checked) group.checked.add(value);
-                else group.checked.delete(value);
+                if (!input.checked) group.checked.delete(value);
+                else if (id === "category") selectCategory(value);
+                else group.checked.add(value);
             }
             changed();
         });
@@ -376,6 +421,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
     }
 
     return {
+        refreshOwnMajor,
         affiliationDecision(course) {
             return affiliationMatcher()(course);
         },
@@ -394,6 +440,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
                 const values = membership.get(course);
                 for (const [id, group] of activeGroups) {
                     if (id === "liberal" && course.filters.category !== "교양") continue;
+                    if (id === "category" && group.checked.has(ownCategoryByCourse.get(course))) continue;
                     const relevant = values[id];
                     const matches = id === "day" || id === "building"
                         ? relevant.every(value => group.checked.has(value))

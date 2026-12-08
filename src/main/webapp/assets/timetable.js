@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=saved-filters-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=own-major-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 
@@ -125,6 +125,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const session = await requestApi("affiliation", affiliationSelector.value());
                 if (!session.authenticated) { location.replace("login.jsp"); return; }
                 renderStudent(session.user);
+                courseFilters?.refreshOwnMajor();
                 renderCatalog();
                 dialog.close();
                 toast("소속을 저장했습니다.");
