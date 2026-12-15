@@ -14,10 +14,11 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         ["15:00", "16:00"], ["16:00", "17:00"], ["17:00", "18:00"]
     ];
     const palette = [
-        "#dcebe5", "#e3e6f4", "#f4e2d9", "#e6edd8", "#f2dfe6",
-        "#dceaf3", "#eee1f2", "#f3eacb", "#daecec", "#e7e5dc",
-        "#dce5f4", "#f2e0d0", "#dfeddf", "#e9e1f2", "#f1dfe0",
-        "#deedf2", "#e8edcc", "#eddfd5", "#e1e6d7", "#e5dff2"
+        ["#cbd9ca", "#545d59"], ["#96bb32", "black"], ["#00723e", "white"],
+        ["#afd7ac", "black"], ["#5ca158", "black"], ["#d9d9d9", "#545d59"],
+        ["#44a842", "black"], ["#397123", "white"], ["#6cbf66", "black"],
+        ["#bfcac5", "black"], ["#008c44", "black"], ["#66ae3e", "black"],
+        ["#799a28", "black"], ["#45a63e", "black"]
     ];
     const byId = id => document.getElementById(id);
     const maxEventPeriod = 20;
@@ -467,7 +468,8 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const isMajor = category === "전공필수" || category === "전공선택";
                 const length = event.end - event.start + 1;
                 const color = course.manualId ? palette[parseInt(course.manualId.slice(0, 8), 16) % palette.length] : colors.get(course.code);
-                const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 2px);height:calc(${length / periodRows * 100}% - 4px);left:calc(${event.lane / event.lanes * 100}% + 2px);width:calc(${100 / event.lanes}% - 4px);--course-color:${color}`;
+                const [background, foreground] = color ?? palette[0];
+                const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 1px);height:calc(${length / periodRows * 100}% - 2px);left:calc(${event.lane / event.lanes * 100}% + 1px);width:calc(${100 / event.lanes}% - 2px);--course-color:${background};--course-ink:${foreground}`;
                 const label = course.name + (course.manualId ? " · 직접 추가" : " " + course.section + "분반");
                 const time = eventTimeLabel({ day, start: event.start, end: event.end });
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
