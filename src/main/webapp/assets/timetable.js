@@ -13,12 +13,13 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         ["12:00", "13:00"], ["13:00", "14:00"], ["14:00", "15:00"],
         ["15:00", "16:00"], ["16:00", "17:00"], ["17:00", "18:00"]
     ];
+    // Accent stripes use the previous hues with HSV saturation and value
+    // increased by 40 percentage points, capped at 100%.
     const palette = [
-        ["#cbd9ca", "#545d59"], ["#96bb32", "black"], ["#00723e", "white"],
-        ["#afd7ac", "black"], ["#5ca158", "black"], ["#d9d9d9", "#545d59"],
-        ["#44a842", "black"], ["#397123", "white"], ["#6cbf66", "black"],
-        ["#bfcac5", "black"], ["#008c44", "black"], ["#66ae3e", "black"],
-        ["#799a28", "black"], ["#45a63e", "black"]
+        ["#7bff80", "black"], ["#ff64ff", "black"], ["#ffff57", "black"],
+        ["#56ffff", "black"], ["#ff7d63", "black"], ["#7676ff", "black"],
+        ["#57ff80", "black"], ["#ffc657", "black"], ["#ff76d0", "black"],
+        ["#58d4ff", "black"]
     ];
     const byId = id => document.getElementById(id);
     const maxEventPeriod = 20;
@@ -26,7 +27,6 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     let catalog = [];
     let courseFilters = null;
     let coursesByKey = new Map();
-    let colors = new Map();
     let { firstPeriod, lastPeriod, dayCount } = defaultGrid;
     let eventDraftId = "";
     let nameMode = "create";
@@ -55,11 +55,17 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
 
     function currentTable() {
         return state.tables.find(table => table.id === state.activeId)
-            || { id: null, name: "", allowOverlap: false, items: [], events: [] };
+            || { id: null, name: "", allowOverlap: false, items: [], events: [], colorIndices: {} };
     }
 
     function keyOf(course) {
         return course.code + ":" + course.section;
+    }
+
+    function nextColorIndex(colorIndices) {
+        const counts = Array(palette.length).fill(0);
+        for (const index of Object.values(colorIndices)) counts[index - 1]++;
+        return counts.indexOf(Math.min(...counts)) + 1;
     }
 
     function selectedCourses() {
@@ -450,6 +456,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
 
     function renderWeek(previewCourse = null) {
         const entries = [...selectedCourses(), ...manualEvents()];
+        const colorIndices = currentTable().colorIndices || {};
         let courses = entries;
         if (previewCourse && !currentTable().items.includes(keyOf(previewCourse))) {
             courses = entries.filter(course => course.code !== previewCourse.code);
@@ -467,13 +474,15 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const category = course.filters?.category;
                 const isMajor = category === "전공필수" || category === "전공선택";
                 const length = event.end - event.start + 1;
-                const color = course.manualId ? palette[parseInt(course.manualId.slice(0, 8), 16) % palette.length] : colors.get(course.code);
+                const colorKey = course.manualId ? "event:" + course.manualId : course.code;
+                const colorIndex = colorIndices[colorKey] ?? (preview ? nextColorIndex(colorIndices) : 1);
+                const color = palette[colorIndex - 1];
                 const [background, foreground] = color ?? palette[0];
                 const style = `top:calc(${(event.start - firstPeriod) / periodRows * 100}% + 1px);height:calc(${length / periodRows * 100}% - 2px);left:calc(${event.lane / event.lanes * 100}% + 1px);width:calc(${100 / event.lanes}% - 2px);--course-color:${background};--course-ink:${foreground}`;
                 const label = course.name + (course.manualId ? " · 직접 추가" : " " + course.section + "분반");
                 const time = eventTimeLabel({ day, start: event.start, end: event.end });
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
-                const description = [label, time, details].filter(Boolean).join(", ");
+                const description = [label, time, details, isMajor ? category : ""].filter(Boolean).join(", ");
                 const data = course.manualId ? `data-event-id="${escapeHtml(course.manualId)}"` : `data-key="${escapeHtml(keyOf(course))}"`;
                 html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}</button>`;
             }
@@ -488,7 +497,9 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     }
 
     function untimedEventItem(event) {
-        return `<li><button class="untimed-event-button" type="button" data-untimed-event="${escapeHtml(event.id)}" title="${escapeHtml(event.name)}"><strong>${escapeHtml(event.name)}</strong><span>${event.credits}학점</span></button></li>`;
+        const colorIndex = currentTable().colorIndices?.["event:" + event.id] ?? 1;
+        const [background, foreground] = palette[colorIndex - 1] ?? palette[0];
+        return `<li><button class="untimed-event-button" type="button" style="--course-color:${background};--course-ink:${foreground}" data-untimed-event="${escapeHtml(event.id)}" title="${escapeHtml(event.name)}"><strong>${escapeHtml(event.name)}</strong><span>${event.credits}학점</span></button></li>`;
     }
 
     function renderUntimedEvents() {
@@ -1061,8 +1072,6 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 }
             });
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
-            const codes = [...new Set(catalog.map(course => course.code))].sort();
-            colors = new Map(codes.map((code, index) => [code, palette[index % palette.length]]));
             renderAll();
             for (const control of ["timetable-select", "new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
         } catch (error) {

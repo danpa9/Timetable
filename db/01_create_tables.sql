@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS timetable_item (
     timetable_id BIGINT NOT NULL,
     course_code VARCHAR(32) NOT NULL,
     section_no VARCHAR(16) NOT NULL,
+    color_index TINYINT UNSIGNED NULL CHECK (color_index BETWEEN 1 AND 10),
     PRIMARY KEY (timetable_id, course_code),
     FOREIGN KEY (timetable_id) REFERENCES timetable (timetable_id),
     FOREIGN KEY (course_code, section_no)
@@ -110,6 +111,7 @@ CREATE TABLE IF NOT EXISTS timetable_event (
     classroom VARCHAR(120),
     professor VARCHAR(80),
     credits DECIMAL(4,1) NOT NULL DEFAULT 0,
+    color_index TINYINT UNSIGNED NULL CHECK (color_index BETWEEN 1 AND 10),
     PRIMARY KEY (timetable_id, event_id),
     CONSTRAINT fk_timetable_event_timetable FOREIGN KEY (timetable_id)
         REFERENCES timetable (timetable_id) ON DELETE CASCADE,

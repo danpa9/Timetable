@@ -14,6 +14,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,11 +26,14 @@ public final class WorkspaceDao {
     public record EventTime(int day, int start, int end) {}
     public record ManualEvent(String id, String name, String classroom, String professor, BigDecimal credits,
                               List<EventTime> times) {}
-    public record Table(String id, String name, boolean allowOverlap, List<String> items, List<ManualEvent> events) {}
+    public record Table(String id, String name, boolean allowOverlap, List<String> items, List<ManualEvent> events,
+                        Map<String, Integer> colorIndices) {}
     public record Workspace(List<Table> tables, List<String> completed, String completedVersion, String activeId,
                             Integer mentoringCount, int mentoringRequired) {}
     private record TableSettings(String name, boolean allowOverlap) {}
     private record Period(int day, int number) {}
+    private record ColorlessItem(long tableId, String key, boolean event) {}
+    private static final int PALETTE_SIZE = 10;
     private static final List<String> WEEKDAYS = List.of("월", "화", "수", "목", "금", "토", "일");
     private final Database database;
 
@@ -109,12 +113,14 @@ public final class WorkspaceDao {
                 if (current != null) addedPeriods.removeAll(sectionPeriods(connection, code, current));
                 rejectNewOverlap(connection, tableId, code, addedPeriods);
             }
-            try (var statement = connection.prepareStatement("INSERT INTO timetable_item(timetable_id,course_code,section_no)"
-                    + " VALUES(?,?,?) ON DUPLICATE KEY UPDATE section_no=?")) {
+            Integer colorIndex = current == null ? nextColorIndex(connection, tableId) : null;
+            try (var statement = connection.prepareStatement("INSERT INTO timetable_item(timetable_id,course_code,section_no,color_index)"
+                    + " VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE section_no=?")) {
                 statement.setLong(1, tableId);
                 statement.setString(2, code);
                 statement.setString(3, section);
-                statement.setString(4, section);
+                statement.setObject(4, colorIndex, Types.TINYINT);
+                statement.setString(5, section);
                 statement.executeUpdate();
             }
             return Long.toString(tableId);
@@ -156,14 +162,16 @@ public final class WorkspaceDao {
                 }
                 rejectNewOverlap(connection, tableId, null, addedPeriods);
             }
+            int colorIndex = nextColorIndex(connection, tableId);
             try (var statement = connection.prepareStatement("INSERT INTO timetable_event"
-                    + "(timetable_id,event_id,name,classroom,professor,credits) VALUES(?,?,?,?,?,?)")) {
+                    + "(timetable_id,event_id,name,classroom,professor,credits,color_index) VALUES(?,?,?,?,?,?,?)")) {
                 statement.setLong(1, tableId);
                 statement.setString(2, event.id());
                 statement.setString(3, event.name());
                 statement.setString(4, event.classroom());
                 statement.setString(5, event.professor());
                 statement.setBigDecimal(6, event.credits());
+                statement.setInt(7, colorIndex);
                 statement.executeUpdate();
             }
             if (event.times().isEmpty()) return Long.toString(tableId);
@@ -237,6 +245,7 @@ public final class WorkspaceDao {
                         if (!result.next()) throw new AppException(401, "다시 로그인하세요.");
                     }
                 }
+                assignMissingColors(connection, studentId);
                 String activeId = update.apply(connection);
                 List<Table> tables = tables(connection, studentId);
                 if (tables.isEmpty()) {
@@ -291,6 +300,64 @@ public final class WorkspaceDao {
             statement.setLong(1, tableId);
             statement.setString(2, code);
             try (var result = statement.executeQuery()) { return result.next() ? result.getString(1) : null; }
+        }
+    }
+
+    private int nextColorIndex(Connection connection, long tableId) throws SQLException {
+        int[] counts = new int[PALETTE_SIZE];
+        String sql = """
+                SELECT color_index FROM timetable_item WHERE timetable_id=? AND color_index IS NOT NULL
+                UNION ALL
+                SELECT color_index FROM timetable_event WHERE timetable_id=? AND color_index IS NOT NULL
+                """;
+        try (var statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, tableId);
+            statement.setLong(2, tableId);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) counts[result.getInt(1) - 1]++;
+            }
+        }
+        int best = 0;
+        for (int i = 1; i < counts.length; i++) {
+            if (counts[i] < counts[best]) best = i;
+        }
+        return best + 1;
+    }
+
+    private void assignMissingColors(Connection connection, String studentId) throws SQLException {
+        // Existing rows have no historical selection order. Initialize course codes first,
+        // then manual events in stable order. The student row is locked by transaction().
+        String sql = """
+                SELECT i.timetable_id, i.course_code AS entry_id, FALSE AS is_event
+                FROM timetable_item i JOIN timetable t ON t.timetable_id=i.timetable_id
+                WHERE t.student_id=? AND i.color_index IS NULL
+                UNION ALL
+                SELECT e.timetable_id, e.event_id, TRUE
+                FROM timetable_event e JOIN timetable t ON t.timetable_id=e.timetable_id
+                WHERE t.student_id=? AND e.color_index IS NULL
+                ORDER BY timetable_id, is_event, entry_id
+                """;
+        List<ColorlessItem> missing = new ArrayList<>();
+        try (var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            statement.setString(2, studentId);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) {
+                    missing.add(new ColorlessItem(result.getLong(1), result.getString(2), result.getBoolean(3)));
+                }
+            }
+        }
+        for (ColorlessItem item : missing) {
+            int colorIndex = nextColorIndex(connection, item.tableId());
+            String update = item.event()
+                    ? "UPDATE timetable_event SET color_index=? WHERE timetable_id=? AND event_id=? AND color_index IS NULL"
+                    : "UPDATE timetable_item SET color_index=? WHERE timetable_id=? AND course_code=? AND color_index IS NULL";
+            try (var statement = connection.prepareStatement(update)) {
+                statement.setInt(1, colorIndex);
+                statement.setLong(2, item.tableId());
+                statement.setString(3, item.key());
+                statement.executeUpdate();
+            }
         }
     }
 
@@ -360,7 +427,7 @@ public final class WorkspaceDao {
 
     private List<Table> tables(Connection connection, String studentId) throws SQLException {
         var tables = new LinkedHashMap<String, Table>();
-        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,t.allow_overlap,i.course_code,i.section_no FROM timetable t"
+        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,t.allow_overlap,i.course_code,i.section_no,i.color_index FROM timetable t"
                 + " LEFT JOIN timetable_item i ON i.timetable_id=t.timetable_id WHERE t.student_id=? ORDER BY t.timetable_id,i.course_code")) {
             statement.setString(1, studentId);
             try (var result = statement.executeQuery()) {
@@ -369,11 +436,14 @@ public final class WorkspaceDao {
                     Table table = tables.get(id);
                     if (table == null) {
                         table = new Table(id, result.getString("name"), result.getBoolean("allow_overlap"),
-                                new ArrayList<>(), new ArrayList<>());
+                                new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
                         tables.put(id, table);
                     }
                     String code = result.getString("course_code");
-                    if (code != null) table.items().add(code + ":" + result.getString("section_no"));
+                    if (code != null) {
+                        table.items().add(code + ":" + result.getString("section_no"));
+                        table.colorIndices().put(code, result.getInt("color_index"));
+                    }
                 }
             }
         }
@@ -382,7 +452,7 @@ public final class WorkspaceDao {
     }
 
     private void loadEvents(Connection connection, String studentId, LinkedHashMap<String, Table> tables) throws SQLException {
-        String sql = "SELECT e.timetable_id,e.event_id,e.name,e.classroom,e.professor,e.credits,"
+        String sql = "SELECT e.timetable_id,e.event_id,e.name,e.classroom,e.professor,e.credits,e.color_index,"
                 + " s.weekday,s.start_period,s.end_period FROM timetable t"
                 + " JOIN timetable_event e ON e.timetable_id=t.timetable_id"
                 + " LEFT JOIN timetable_event_time s ON s.timetable_id=e.timetable_id AND s.event_id=e.event_id"
@@ -399,6 +469,7 @@ public final class WorkspaceDao {
                         event = new ManualEvent(eventId, result.getString("name"), result.getString("classroom"),
                                 result.getString("professor"), result.getBigDecimal("credits"), new ArrayList<>());
                         table.events().add(event);
+                        table.colorIndices().put("event:" + eventId, result.getInt("color_index"));
                         currentTable = table;
                     }
                     int weekday = result.getInt("weekday");
