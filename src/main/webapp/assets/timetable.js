@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=year-default-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=selected-filter-1";
 import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 
@@ -6,6 +6,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     "use strict";
 
     const preferencePrefix = "dju.timetable.preferences.";
+    const pendingLoginKey = "dju.timetable.login-pending";
     const days = ["월", "화", "수", "목", "금", "토", "일"];
     const periodHours = [
         ["08:00", "09:00"],
@@ -830,6 +831,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         bindPanelDivider(byId("workspace"), byId("panel-divider"));
         bindAffiliation();
         byId("hide-completed").addEventListener("change", event => {
+            courseFilters?.clearSavedFilterSelection();
             state.hideCompleted = event.target.checked;
             savePreferences();
             renderCatalog();
@@ -1007,6 +1009,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             if (importMentoringCount === null) return;
             const codes = [...byId("completed-rows").querySelectorAll('input:checked')].map(input => input.value);
             if (await mutate("completed", { codes, mentoringCount: importMentoringCount, expectedVersion: state.completedVersion })) {
+                if (!state.hideCompleted) courseFilters?.clearSavedFilterSelection();
                 state.hideCompleted = true;
                 byId("hide-completed").checked = true;
                 savePreferences();
@@ -1057,6 +1060,9 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             renderStudent(session.user);
             const [data, workspace] = await Promise.all([requestApi("catalog"), requestApi("workspace")]);
             const preferences = readPreferences();
+            let freshLogin = false;
+            try { freshLogin = sessionStorage.getItem(pendingLoginKey) === studentId; }
+            catch (error) { /* Continue with the last saved conditions if session storage is unavailable. */ }
             state.hideCompleted = preferences.hideCompleted ?? byId("hide-completed").defaultChecked;
             byId("hide-completed").checked = state.hideCompleted;
             applyWorkspace(workspace, preferences.activeId);
@@ -1064,6 +1070,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             courseFilters = createCatalogFilters(catalog, preferences.filters, {
                 getStudent: () => studentProfile,
                 persist: savePreferences,
+                freshLogin,
                 onChange() {
                     state.hideCompleted = byId("hide-completed").checked;
                     setPreview(null);
@@ -1071,8 +1078,12 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                     renderCatalog();
                 }
             });
+            state.hideCompleted = byId("hide-completed").checked;
             coursesByKey = new Map(catalog.map(course => [keyOf(course), course]));
             renderAll();
+            if (freshLogin) savePreferences();
+            try { sessionStorage.removeItem(pendingLoginKey); }
+            catch (error) { /* The page remains usable without session storage. */ }
             for (const control of ["timetable-select", "new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
         } catch (error) {
             byId("list-message").hidden = false;

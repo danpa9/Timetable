@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=course-stripes-1">
-    <script type="module" src="assets/timetable.js?v=course-stripes-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=selected-filter-1">
+    <script type="module" src="assets/timetable.js?v=selected-filter-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -50,7 +50,7 @@
                 <details class="filter-popup" id="lecture-filter"></details>
                 <details class="filter-popup" id="grading-filter"></details>
                 <details class="filter-popup filter-end-action" id="saved-filters">
-                    <summary>저장 필터</summary>
+                    <summary><span id="saved-filter-caption">저장 필터</span></summary>
                     <div class="filter-menu saved-filter-menu">
                         <form id="save-filter-form">
                             <label for="save-filter-name" class="sr-only">필터 이름</label>

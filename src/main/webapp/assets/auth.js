@@ -73,6 +73,8 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
                 if (registering && response.status === 409) document.getElementById("student-id").focus();
                 throw new Error(result.message || "입력 내용을 확인하세요.");
             }
+            try { sessionStorage.setItem("dju.timetable.login-pending", result.user.studentId); }
+            catch (error) { /* The login itself does not depend on browser storage. */ }
             location.replace("./");
         } catch (error) {
             showError(error.message || "서버에 연결하지 못했습니다. 다시 시도하세요.");

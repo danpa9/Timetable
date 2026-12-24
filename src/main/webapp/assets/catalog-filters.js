@@ -71,13 +71,28 @@ function groupValues(entries) {
     return new Map(entries.map(([value, label]) => [value, label]));
 }
 
-function mountSavedFilters(saved, snapshot, apply, persist) {
+function mountSavedFilters(saved, initialName, snapshot, apply, persist) {
     const menu = byId("saved-filters");
+    const summary = menu.querySelector("summary");
+    const caption = byId("saved-filter-caption");
     const form = byId("save-filter-form");
     const nameInput = byId("save-filter-name");
     const message = byId("save-filter-message");
     const list = byId("saved-filter-list");
-    let entries = Array.isArray(saved) ? saved.filter(entry => typeof entry?.name === "string" && entry.settings) : [];
+    let entries = saved;
+    let selectedName = entries.some(entry => entry.name === initialName) ? initialName : "";
+
+    function renderSelection() {
+        caption.textContent = selectedName || "저장 필터";
+        summary.title = selectedName ? "저장 필터 · " + selectedName : "저장 필터";
+        menu.classList.toggle("filter-active", Boolean(selectedName));
+    }
+
+    function clearSelection() {
+        if (!selectedName) return;
+        selectedName = "";
+        renderSelection();
+    }
 
     function showMessage(text) {
         message.textContent = text;
@@ -86,9 +101,12 @@ function mountSavedFilters(saved, snapshot, apply, persist) {
 
     function update(next) {
         const previous = entries;
+        const previousName = selectedName;
         entries = next;
+        if (!entries.some(entry => entry.name === selectedName)) selectedName = "";
         if (!persist()) {
             entries = previous;
+            selectedName = previousName;
             showMessage("브라우저에 필터를 저장하지 못했습니다.");
             return false;
         }
@@ -97,6 +115,7 @@ function mountSavedFilters(saved, snapshot, apply, persist) {
     }
 
     function render() {
+        renderSelection();
         byId("saved-filters-empty").hidden = entries.length > 0;
         list.replaceChildren(...entries.map((entry, index) => {
             const item = element("li");
@@ -105,20 +124,32 @@ function mountSavedFilters(saved, snapshot, apply, persist) {
             load.title = entry.name;
             load.setAttribute("aria-label", entry.name + " 불러오기");
             load.addEventListener("click", () => {
+                selectedName = entry.name;
+                renderSelection();
                 apply(entry.settings);
                 showMessage("");
                 menu.open = false;
                 menu.querySelector("summary").focus();
+            });
+            const defaultLabel = entry.isDefault ? "기본값 해제" : "기본값 지정";
+            const defaultButton = element("button", defaultLabel, "text-button default-saved-filter");
+            defaultButton.type = "button";
+            defaultButton.classList.toggle("is-default", Boolean(entry.isDefault));
+            defaultButton.setAttribute("aria-label", entry.name + " " + defaultLabel);
+            defaultButton.addEventListener("click", () => {
+                if (!update(entries.map((preset, row) => ({ ...preset, isDefault: row === index && !entry.isDefault })))) return;
+                showMessage("");
+                list.children[index].querySelector(".default-saved-filter").focus();
             });
             const remove = element("button", "삭제", "text-button delete-saved-filter");
             remove.type = "button";
             remove.setAttribute("aria-label", entry.name + " 삭제");
             remove.addEventListener("click", () => {
                 if (!update(entries.filter((_, row) => row !== index))) return;
-                showMessage("저장 필터를 삭제했습니다.");
+                showMessage("");
                 nameInput.focus();
             });
-            item.append(load, remove);
+            item.append(load, defaultButton, remove);
             return item;
         }));
     }
@@ -134,14 +165,18 @@ function mountSavedFilters(saved, snapshot, apply, persist) {
         }
         if (update([...entries, { name, settings: snapshot() }])) {
             form.reset();
-            showMessage("현재 조건을 저장했습니다.");
+            showMessage("");
         }
     });
     render();
-    return () => entries;
+    return {
+        entries: () => entries,
+        selectedName: () => selectedName,
+        clearSelection
+    };
 }
 
-export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist }) {
+export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist, freshLogin }) {
     const search = byId("search");
     const showCanceled = byId("show-canceled");
     const hideOverlap = byId("hide-overlap");
@@ -255,8 +290,12 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         }
     }
 
+    const presets = Array.isArray(saved?.presets)
+        ? saved.presets.filter(entry => typeof entry?.name === "string" && entry.settings) : [];
+    const defaultPreset = freshLogin ? presets.find(entry => entry.isDefault) : undefined;
     refreshOwnMajor();
-    restoreFilters(saved);
+    restoreFilters(defaultPreset?.settings ?? saved, Boolean(defaultPreset));
+    if (defaultPreset) hideCompleted.checked = defaultPreset.settings.hideCompleted ?? hideCompleted.defaultChecked;
 
     function selectionLabel(id) {
         const group = groups.get(id);
@@ -295,6 +334,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
     }
 
     function changed() {
+        savedFilters.clearSelection();
         sync();
         onChange();
     }
@@ -415,12 +455,14 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         changed();
     });
     const savedFilters = mountSavedFilters(
-        saved?.presets,
+        presets,
+        defaultPreset?.name ?? saved?.selectedPresetName,
         () => ({ ...filterSettings(true), hideCompleted: hideCompleted.checked }),
         settings => {
             restoreFilters(settings, true);
             hideCompleted.checked = settings.hideCompleted ?? hideCompleted.defaultChecked;
-            changed();
+            sync();
+            onChange();
         },
         persist
     );
@@ -434,11 +476,12 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
 
     return {
         refreshOwnMajor,
+        clearSavedFilterSelection: savedFilters.clearSelection,
         affiliationDecision(course) {
             return affiliationMatcher()(course);
         },
         preferences() {
-            return { ...filterSettings(), presets: savedFilters() };
+            return { ...filterSettings(), presets: savedFilters.entries(), selectedPresetName: savedFilters.selectedName() };
         },
         matcher() {
             const query = search.value.trim().toLocaleLowerCase("ko");
