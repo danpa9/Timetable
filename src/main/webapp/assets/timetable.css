@@ -145,31 +145,18 @@ button { border: 0; background: none; }
 .catalog-heading .manual-event-button { padding: 7px 10px; color: var(--accent-text); white-space: nowrap; }
 .heading-group { display: flex; align-items: center; gap: 9px; }
 .count-badge { font-size: .75rem; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 3px 7px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.catalog-panel { --catalog-action-width: 36px; --catalog-identity-width: 248px; display: grid; grid-template-rows: 56px minmax(0, 1fr) 32px; }
+.catalog-panel { --catalog-action-width: 36px; --catalog-identity-max-width: 238px; display: grid; grid-template-rows: 56px minmax(0, 1fr) 32px; }
 .catalog-heading { padding-block: 0; }
 .catalog-heading h1, .course-table { color: #000000; }
 .course-scroll { min-width: 0; overflow-x: scroll; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #9fb8b3 #edf3f2; }
-.course-table { width: calc(1455px + var(--catalog-action-width) + var(--catalog-identity-width)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: .75rem; line-height: 1.25; }
-.col-action { width: var(--catalog-action-width); }
-.col-identity { width: var(--catalog-identity-width); }
-.col-category { width: 76px; }
-.col-year { width: 56px; }
-.col-professor { width: 68px; }
-.col-credits { width: 48px; }
-.col-schedule { width: 138px; }
-.col-room { width: 108px; }
-.col-reference { width: 105px; }
-.col-hours { width: 132px; }
-.col-affiliation { width: 142px; }
-.col-remarks { width: 224px; }
-.col-limit { width: 148px; }
+.course-table { width: max-content; border-collapse: separate; border-spacing: 0; font-size: .75rem; line-height: 1.25; }
 .course-table thead { position: sticky; top: 0; z-index: 4; }
 .course-table th { height: 31px; text-align: left; font-weight: 600; padding: 0 5px; border-top: 1px solid #e9eeee; border-bottom: 1px solid #e4eaea; background: #f7f9f9; white-space: nowrap; }
-.course-table th small { font-size: .625rem; font-weight: 400; }
+.course-table th small { display: block; font-size: .625rem; font-weight: 400; }
 .course-table td { padding: 2px 5px; height: 28px; vertical-align: middle; border-bottom: 1px solid #eef1f1; white-space: nowrap; }
 .course-table td:first-child { padding-inline: 0; text-align: center; }
 .course-table .pin-action, .course-table .pin-identity { position: sticky; z-index: 2; }
-.course-table .pin-action { left: 0; }
+.course-table .pin-action { left: 0; width: var(--catalog-action-width); }
 .course-table .pin-identity { left: var(--catalog-action-width); box-shadow: 1px 0 0 #dce6e4; }
 .course-table tbody tr { --course-row-background: #fff; background: var(--course-row-background); }
 .course-table tbody .pin-action, .course-table tbody .pin-identity { background: var(--course-row-background); }
@@ -178,11 +165,11 @@ button { border: 0; background: none; }
 .course-table tbody tr.inspected, .course-table tbody tr:active { --course-row-background: #d4def5; }
 .course-table tbody tr.selected { --course-row-background: #d4f5e2; }
 .course-table tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 #63a593; }
-.course-identity { display: flex; align-items: baseline; gap: 5px; }
-.course-name { min-width: 0; padding: 0; font-size: .8125rem; font-weight: 600; letter-spacing: -.025em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.course-code { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+.course-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; max-width: var(--catalog-identity-max-width); }
+.course-name { min-width: 0; padding: 0; font-size: .8125rem; font-weight: 600; letter-spacing: -.025em; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.course-code { flex: none; font-size: .6875rem; font-variant-numeric: tabular-nums; }
 .course-restriction { flex: none; background: #f9f0e5; padding: 1px 3px; border-radius: 3px; font-size: .625rem; }
-.course-cell-text { overflow: hidden; text-overflow: ellipsis; }
+.course-cell-value { display: block; max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }
 .cancelled-mark { flex-shrink: 0; font-size: .625rem; }
 .add-course { width: 22px; height: 22px; border: 1px solid #dce5e3; border-radius: 4px; display: inline-flex; justify-content: center; align-items: center; padding: 0; vertical-align: middle; font-size: 16px; font-weight: 400; background: white; }
 .add-course:hover { background: #e7f3ee; border-color: #b7d3c9; }
@@ -450,7 +437,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 @media (max-width: 600px) {
     :root { --row-label-width: 42px; }
-    .catalog-panel { --catalog-identity-width: 178px; }
+    .catalog-panel { --catalog-identity-max-width: 168px; }
     .week-period { gap: 3px; }
     .timetable-toolbar, .schedule-identity, .schedule-actions { gap: 6px; }
     .timetable-select { font-size: .8125rem; }

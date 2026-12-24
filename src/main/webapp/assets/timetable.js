@@ -306,7 +306,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
 
     function courseCell(value) {
         const text = escapeHtml(value?.trim() || "—");
-        return `<td class="course-cell-text" title="${text}">${text}</td>`;
+        return `<td title="${text}"><span class="course-cell-value">${text}</span></td>`;
     }
 
     function flagLabel(value) {
@@ -346,7 +346,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 ${courseCell(schedule)}
                 ${courseCell(rooms)}
                 ${courseCell(professor)}
-                <td class="course-category course-cell-text ${courseCategory === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
+                <td class="course-category ${courseCategory === "전공필수" ? "required" : ""}" title="${category}">${category}</td>
                 <td class="center">${course.year ? course.year + "학년" : "전체"}</td>
                 <td class="center">${course.credits === null ? "미정" : course.credits}</td>
                 ${courseCell(flagLabel(source.teamTeachingFlag))}

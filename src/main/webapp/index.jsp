@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=selected-filter-1">
-    <script type="module" src="assets/timetable.js?v=selected-filter-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=catalog-column-fit-1">
+    <script type="module" src="assets/timetable.js?v=catalog-column-fit-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -84,12 +84,6 @@
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
                     <table class="course-table">
                         <caption class="sr-only">개설강좌를 비교하고 내 시간표에 추가합니다.</caption>
-                        <colgroup>
-                            <col class="col-action"><col class="col-identity"><col class="col-schedule"><col class="col-room">
-                            <col class="col-professor"><col class="col-category"><col class="col-year"><col class="col-credits">
-                            <col class="col-reference"><col class="col-hours"><col class="col-affiliation"><col class="col-reference">
-                            <col class="col-reference"><col class="col-remarks"><col class="col-limit">
-                        </colgroup>
                         <thead><tr>
                             <th scope="col" class="pin-action"><span class="sr-only">시간표 선택</span></th>
                             <th scope="col" class="pin-identity"><button id="sort-name" type="button" class="sort-button">과목명 <span aria-hidden="true">↕</span></button></th>
