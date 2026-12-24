@@ -46,6 +46,7 @@
                 <details class="filter-popup" id="category-filter"></details>
                 <details class="filter-popup" id="year-filter"></details>
                 <details class="filter-popup" id="day-filter"></details>
+                <details class="filter-popup" id="period-filter"></details>
                 <details class="filter-popup" id="credit-filter"></details>
                 <details class="filter-popup" id="lecture-filter"></details>
                 <details class="filter-popup" id="grading-filter"></details>

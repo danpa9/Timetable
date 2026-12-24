@@ -176,7 +176,7 @@ function mountSavedFilters(saved, initialName, snapshot, apply, persist) {
     };
 }
 
-export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist, freshLogin }) {
+export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist, periodHours, freshLogin }) {
     const search = byId("search");
     const showCanceled = byId("show-canceled");
     const hideOverlap = byId("hide-overlap");
@@ -190,6 +190,9 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         liberal: [areaKey(course.filters.area, course.filters.subarea)],
         year: [course.year === null ? "allYears" : String(course.year)],
         day: course.meetings.length ? [...new Set(course.meetings.map(meeting => String(meeting.day)))] : ["unscheduled"],
+        period: course.meetings.some(meeting => meeting.periods.length)
+            ? [...new Set(course.meetings.flatMap(meeting => meeting.periods.map(String)))]
+            : ["unscheduled"],
         credit: [course.credits !== null && course.credits >= 4 ? "4+" : String(course.credits)],
         lecture: [course.filters.lectureType],
         grading: [course.filters.gradeEvaluation],
@@ -197,6 +200,17 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         department: [JSON.stringify(paths[index])]
     }]));
     const dayCount = [...membership.values()].some(values => values.day.includes("7")) ? 7 : 6;
+    const periods = new Set(periodHours.keys());
+    for (const values of membership.values()) {
+        for (const value of values.period) {
+            if (value !== "unscheduled") periods.add(Number(value));
+        }
+    }
+    const periodOptions = [...periods].sort((a, b) => a - b).map(period => {
+        const clock = periodHours[period]?.[0];
+        return [String(period), period + "교시" + (clock ? " (" + clock + ")" : "")];
+    });
+    periodOptions.push(["unscheduled", "시간 미정"]);
     const roomGroups = [...new Set(catalog.flatMap(course => course.filters.buildings))].sort(collator.compare);
     const buildingOptions = roomGroups.map(value => {
         const name = buildingNames.get(value);
@@ -207,6 +221,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         ["liberal", ["교양영역", liberalAreas.flatMap(([area, subareas]) => subareas.map(subarea => [areaKey(area, subarea), subarea]))]],
         ["year", ["학년", [...[1, 2, 3, 4, 5, 6].map(value => [String(value), value + "학년"]), ["allYears", "전 학년 대상"]]]],
         ["day", ["요일", [...days.slice(0, dayCount).map((value, index) => [String(index + 1), value]), ["unscheduled", "시간 미정"]]]],
+        ["period", ["시간", periodOptions]],
         ["credit", ["학점", [["0", "0학점"], ["1", "1학점"], ["2", "2학점"], ["3", "3학점"], ["4+", "4학점 이상"]]]],
         ["lecture", ["수업 형태", labeled(["오프라인", "블렌디드", "사이버강의", "온라인", "미분류"])]],
         ["grading", ["성적평가", labeled(["상대평가", "절대평가", "P·NP", "미분류"])]],
@@ -497,7 +512,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
                     if (id === "liberal" && course.filters.category !== "교양") continue;
                     if (id === "category" && group.checked.has(ownCategoryByCourse.get(course))) continue;
                     const relevant = values[id];
-                    const matches = id === "day" || id === "building"
+                    const matches = id === "day" || id === "period" || id === "building"
                         ? relevant.every(value => group.checked.has(value))
                         : relevant.some(value => group.checked.has(value));
                     if (!matches) return false;

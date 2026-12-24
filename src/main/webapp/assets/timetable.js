@@ -1070,6 +1070,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             courseFilters = createCatalogFilters(catalog, preferences.filters, {
                 getStudent: () => studentProfile,
                 persist: savePreferences,
+                periodHours,
                 freshLogin,
                 onChange() {
                     state.hideCompleted = byId("hide-completed").checked;
