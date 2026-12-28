@@ -27,6 +27,7 @@ import kr.ac.dju.timetable.model.Department;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
 import kr.ac.dju.timetable.service.CatalogFilters;
+import kr.ac.dju.timetable.service.LoginLimiter;
 
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
@@ -37,6 +38,7 @@ public final class ApiServlet extends HttpServlet {
     private static final Pattern PASSWORD_DIGIT = Pattern.compile("\\p{Nd}");
     private static final Pattern PASSWORD_SYMBOL = Pattern.compile("[\\p{P}\\p{S}]");
 
+    private final LoginLimiter loginLimiter = new LoginLimiter();
     private StudentDao students;
     private WorkspaceDao workspaces;
     private CatalogDao catalog;
@@ -95,7 +97,7 @@ public final class ApiServlet extends HttpServlet {
             JsonObject body = body(request);
             String path = path(request);
             Object result = switch (path) {
-                case "/login" -> login(request, students.authenticate(studentNumber(body), password(body, false)));
+                case "/login" -> login(request, authenticate(request.getRemoteAddr(), studentNumber(body), password(body, false)));
                 case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, true),
                         text(body, "name", 40), grade(body), affiliation(body)));
                 case "/affiliation" -> {
@@ -160,6 +162,19 @@ public final class ApiServlet extends HttpServlet {
         else session.setAttribute("student", student);
         return Map.of("authenticated", student != null, "user", student == null ? Map.of() : student,
                 "csrfToken", AuthFilter.token(session));
+    }
+
+    private Student authenticate(String address, String studentId, String password)
+            throws SQLException, GeneralSecurityException {
+        loginLimiter.begin(address, studentId);
+        try {
+            Student student = students.authenticate(studentId, password);
+            loginLimiter.succeeded(address, studentId);
+            return student;
+        } catch (SQLException | GeneralSecurityException error) {
+            loginLimiter.cancelled(address, studentId);
+            throw error;
+        }
     }
 
     private Object login(HttpServletRequest request, Student student) throws SQLException {
