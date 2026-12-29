@@ -150,8 +150,8 @@
         <div class="dialog-heading"><div><h2 id="guide-title" tabindex="-1" autofocus>대전시를 시작하기 전에</h2><p class="subtle">대전대 전용 시간표, 이것만 알고 시작하세요. 위쪽 <strong>?</strong> 버튼으로 다시 볼 수 있습니다.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이용 안내 닫기">×</button></div>
         <div class="guide-sections">
             <section class="guide-first">
-                <h3>먼저 이수상황표를 등록하세요</h3>
-                <p>이미 이수한 과목이 강좌 목록에서 빠지고, 진로멘토링 횟수도 확인할 수 있습니다.</p>
+                <h3>이미 들은 과목이 있다면 이수상황표를 등록하세요</h3>
+                <p>이미 이수한 과목이 강좌 목록에서 빠지고, 진로멘토링 횟수도 확인할 수 있습니다. <strong>아직 이수한 과목이 없는 신입생은 등록하지 않아도 됩니다.</strong></p>
                 <ol class="guide-path" aria-label="이수상황표 내려받는 순서"><li>대전대학교 포털</li><li>통합정보시스템</li><li>졸업자가진단</li><li>이수상황표</li><li>엑셀 버튼</li></ol>
                 <p>내려받은 파일을 <strong>이수상황표 등록</strong>에 올리면 됩니다.</p>
             </section>
@@ -259,7 +259,7 @@
     </dialog>
 
     <dialog id="completed-dialog" class="dialog completed-dialog" aria-labelledby="completed-dialog-title">
-        <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="completed-instructions">대전대학교 포털 &gt; 통합정보시스템 &gt; 졸업자가진단 &gt; 이수상황표 &gt; 엑셀 다운로드 후 입력하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
+        <div class="dialog-heading"><div><h2 id="completed-dialog-title">이수상황표 등록</h2><p class="completed-instructions">이미 이수한 과목을 강좌 목록에서 빼기 위한 기능입니다. 이수한 과목이 없는 신입생은 등록하지 않아도 됩니다.</p><p class="completed-instructions">대전대학교 포털 &gt; 통합정보시스템 &gt; 졸업자가진단 &gt; 이수상황표 &gt; 엑셀 다운로드 후 입력하세요.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이수상황표 등록 창 닫기">×</button></div>
         <label class="upload-zone" id="upload-zone"><span class="document-icon large" aria-hidden="true"></span><strong>이수상황표 엑셀 파일 선택</strong><span class="subtle">.xls 또는 .xlsx · 최대 5MB</span><input id="completed-file" type="file" accept=".xls,.xlsx" class="sr-only"></label>
         <p id="import-message" class="import-message" role="status"></p>
         <p class="mentoring-preview" id="mentoring-preview" hidden></p>
