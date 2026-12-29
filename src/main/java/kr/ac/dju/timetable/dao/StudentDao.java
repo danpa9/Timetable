@@ -4,7 +4,11 @@ import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import kr.ac.dju.timetable.config.Database;
+import kr.ac.dju.timetable.model.AdditionalMajor;
 import kr.ac.dju.timetable.model.Department;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
@@ -41,7 +45,7 @@ public final class StudentDao {
                 }
                 connection.commit();
                 return new Student(studentId, name, grade, major, "STUDENT", affiliation.college(),
-                        affiliation.departmentName());
+                        affiliation.departmentName(), List.of());
             } catch (SQLException error) {
                 connection.rollback();
                 if (error.getErrorCode() == 1062) throw new AppException(409, "이미 가입된 학번입니다.");
@@ -61,7 +65,7 @@ public final class StudentDao {
                 if (!result.next() || !Passwords.verify(password, result.getString("password_hash"))) {
                     throw new AppException(401, "학번 또는 비밀번호를 확인하세요.");
                 }
-                return readStudent(result);
+                return readStudent(result, additionalMajors(connection, studentId));
             }
         }
     }
@@ -73,7 +77,7 @@ public final class StudentDao {
                      """)) {
             statement.setString(1, studentId);
             try (var result = statement.executeQuery()) {
-                return result.next() ? readStudent(result) : null;
+                return result.next() ? readStudent(result, additionalMajors(connection, studentId)) : null;
             }
         }
     }
@@ -88,6 +92,85 @@ public final class StudentDao {
                 statement.setString(3, studentMajor(affiliation));
                 statement.setString(4, studentId);
                 statement.executeUpdate();
+            }
+        }
+    }
+
+    public void saveProfile(String studentId, int grade, Department requested, List<AdditionalMajor> additional)
+            throws SQLException {
+        try (var connection = database.open()) {
+            connection.setAutoCommit(false);
+            try {
+                Department affiliation = resolveAffiliation(connection, requested);
+                try (var statement = connection.prepareStatement(
+                        "UPDATE student SET grade=?,college=?,department_name=?,major=? WHERE student_id=?")) {
+                    statement.setInt(1, grade);
+                    statement.setString(2, affiliation.college());
+                    statement.setString(3, affiliation.departmentName());
+                    statement.setString(4, studentMajor(affiliation));
+                    statement.setString(5, studentId);
+                    statement.executeUpdate();
+                }
+                replaceAdditionalMajors(connection, studentId, affiliation, additional);
+                connection.commit();
+            } catch (SQLException | RuntimeException error) {
+                connection.rollback();
+                throw error;
+            }
+        }
+    }
+
+    public void savePassword(String studentId, String password) throws SQLException, GeneralSecurityException {
+        String hash = Passwords.hash(password);
+        try (var connection = database.open();
+             var statement = connection.prepareStatement("UPDATE student SET password_hash=? WHERE student_id=?")) {
+            statement.setString(1, hash);
+            statement.setString(2, studentId);
+            statement.executeUpdate();
+        }
+    }
+
+    private void replaceAdditionalMajors(Connection connection, String studentId, Department primary,
+                                         List<AdditionalMajor> additional) throws SQLException {
+        try (var statement = connection.prepareStatement("DELETE FROM student_additional_major WHERE student_id=?")) {
+            statement.setString(1, studentId);
+            statement.executeUpdate();
+        }
+        var used = new HashSet<Department>();
+        used.add(primary);
+        try (var statement = connection.prepareStatement("""
+                INSERT INTO student_additional_major(student_id,major_type,college,department_name,major)
+                VALUES(?,?,?,?,?)
+                """)) {
+            for (AdditionalMajor item : additional) {
+                Department affiliation = resolveAffiliation(connection,
+                        new Department(item.college(), item.departmentName(), item.major()));
+                if (!used.add(affiliation)) {
+                    throw new AppException(400, "주전공, 복수전공, 부전공은 서로 다른 전공으로 선택하세요.");
+                }
+                statement.setString(1, studentId);
+                statement.setString(2, item.type());
+                statement.setString(3, affiliation.college());
+                statement.setString(4, affiliation.departmentName());
+                statement.setString(5, affiliation.major());
+                statement.executeUpdate();
+            }
+        }
+    }
+
+    private List<AdditionalMajor> additionalMajors(Connection connection, String studentId) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+                SELECT major_type,college,department_name,major FROM student_additional_major
+                WHERE student_id=? ORDER BY major_type,college,department_name,major
+                """)) {
+            statement.setString(1, studentId);
+            try (var result = statement.executeQuery()) {
+                List<AdditionalMajor> majors = new ArrayList<>();
+                while (result.next()) {
+                    majors.add(new AdditionalMajor(result.getString("major_type"), result.getString("college"),
+                            result.getString("department_name"), result.getString("major")));
+                }
+                return List.copyOf(majors);
             }
         }
     }
@@ -116,9 +199,9 @@ public final class StudentDao {
         return affiliation.major().isEmpty() ? affiliation.departmentName() : affiliation.major();
     }
 
-    private Student readStudent(ResultSet result) throws SQLException {
+    private Student readStudent(ResultSet result, List<AdditionalMajor> additionalMajors) throws SQLException {
         return new Student(result.getString("student_id"), result.getString("name"), result.getInt("grade"),
                 result.getString("major"), result.getString("role"), result.getString("college"),
-                result.getString("department_name"));
+                result.getString("department_name"), additionalMajors);
     }
 }

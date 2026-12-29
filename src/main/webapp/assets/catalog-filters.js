@@ -1,4 +1,4 @@
-import { isCommonOffering, makeAffiliationMatcher, makeOwnMajorMatcher } from "./course-affiliation.js?v=own-major-1";
+import { isCommonOffering, makeAffiliationMatcher, makeOwnMajorMatcher } from "./course-affiliation.js?v=my-page-1";
 
 const days = ["월", "화", "수", "목", "금", "토", "일"];
 const liberalAreas = [

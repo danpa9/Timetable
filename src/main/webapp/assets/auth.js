@@ -1,4 +1,5 @@
-import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
+import { createAffiliationSelector } from "./affiliation.js?v=my-page-1";
+import { passwordProblem } from "./password-policy.js?v=my-page-1";
 
 (() => {
     "use strict";
@@ -41,13 +42,9 @@ import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
             try { Object.assign(payload, affiliation.value()); }
             catch (error) { showError(error.message); return; }
             const password = payload.password;
-            if ([...password].length < 8 || password.length > 128) {
-                showError("비밀번호는 8자 이상 128자 이하로 입력하세요.");
-                document.getElementById("password").focus();
-                return;
-            }
-            if (!/\p{L}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
-                showError("비밀번호에 문자, 숫자, 특수기호를 각각 하나 이상 포함하세요.");
+            const problem = passwordProblem(password);
+            if (problem) {
+                showError(problem);
                 document.getElementById("password").focus();
                 return;
             }

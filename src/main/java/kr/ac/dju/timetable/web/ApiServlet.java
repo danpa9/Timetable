@@ -23,6 +23,7 @@ import kr.ac.dju.timetable.dao.StudentDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao.EventTime;
 import kr.ac.dju.timetable.dao.WorkspaceDao.ManualEvent;
+import kr.ac.dju.timetable.model.AdditionalMajor;
 import kr.ac.dju.timetable.model.Department;
 import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
@@ -31,6 +32,7 @@ import kr.ac.dju.timetable.service.LoginLimiter;
 
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
+    private static final int MAX_ADDITIONAL_MAJORS = 4;
     private static final int EVENT_DAYS = 7;
     private static final int EVENT_PERIODS = 20;
     private static final BigDecimal MAX_EVENT_CREDITS = new BigDecimal("999.9");
@@ -97,13 +99,19 @@ public final class ApiServlet extends HttpServlet {
             JsonObject body = body(request);
             String path = path(request);
             Object result = switch (path) {
-                case "/login" -> login(request, authenticate(request.getRemoteAddr(), studentNumber(body), password(body, false)));
-                case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, true),
+                case "/login" -> login(request, authenticate(request.getRemoteAddr(), studentNumber(body), password(body, "password", false)));
+                case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, "password", true),
                         text(body, "name", 40), grade(body), affiliation(body)));
                 case "/affiliation" -> {
                     students.saveAffiliation(studentId(request), affiliation(body));
                     yield sessionInfo(request);
                 }
+                case "/profile" -> {
+                    students.saveProfile(studentId(request), grade(body), affiliation(body), additionalMajors(body));
+                    yield sessionInfo(request);
+                }
+                case "/password" -> changePassword(request, password(body, "currentPassword", false),
+                        password(body, "newPassword", true));
                 case "/session/refresh" -> {
                     studentId(request);
                     yield Map.of("ok", true);
@@ -177,6 +185,22 @@ public final class ApiServlet extends HttpServlet {
         }
     }
 
+    private Object changePassword(HttpServletRequest request, String current, String replacement)
+            throws SQLException, GeneralSecurityException {
+        String studentId = studentId(request);
+        try {
+            authenticate(request.getRemoteAddr(), studentId, current);
+        } catch (AppException error) {
+            // The session is still valid, so a wrong current password must not look like an expired login.
+            if (error.status() == 401) throw new AppException(400, "현재 비밀번호가 맞지 않습니다.");
+            throw error;
+        }
+        if (current.equals(replacement)) throw new AppException(400, "현재 비밀번호와 다른 비밀번호를 입력하세요.");
+        students.savePassword(studentId, replacement);
+        request.changeSessionId();
+        return Map.of("ok", true);
+    }
+
     private Object login(HttpServletRequest request, Student student) throws SQLException {
         request.changeSessionId();
         var session = request.getSession();
@@ -216,6 +240,24 @@ public final class ApiServlet extends HttpServlet {
                 major == null ? "" : major);
     }
 
+    private List<AdditionalMajor> additionalMajors(JsonObject body) {
+        var value = body.get("additionalMajors");
+        if (value == null || !value.isJsonArray()) throw new AppException(400, "복수전공과 부전공을 확인하세요.");
+        if (value.getAsJsonArray().size() > MAX_ADDITIONAL_MAJORS) {
+            throw new AppException(400, "복수전공과 부전공은 합쳐서 " + MAX_ADDITIONAL_MAJORS + "개까지 등록할 수 있습니다.");
+        }
+        List<AdditionalMajor> majors = new ArrayList<>();
+        for (var item : value.getAsJsonArray()) {
+            if (!item.isJsonObject()) throw new AppException(400, "복수전공과 부전공을 확인하세요.");
+            JsonObject major = item.getAsJsonObject();
+            String type = text(major, "type", 10);
+            if (!type.equals("DOUBLE") && !type.equals("MINOR")) throw new AppException(400, "복수전공 또는 부전공을 선택하세요.");
+            Department affiliation = affiliation(major);
+            majors.add(new AdditionalMajor(type, affiliation.college(), affiliation.departmentName(), affiliation.major()));
+        }
+        return majors;
+    }
+
     private String studentNumber(JsonObject body) {
         String value = text(body, "studentId", 20);
         if (!value.matches("[0-9]{1,20}")) throw new AppException(400, "학번은 숫자로 입력하세요.");
@@ -231,10 +273,10 @@ public final class ApiServlet extends HttpServlet {
         return value.getAsString();
     }
 
-    private String password(JsonObject body, boolean registering) {
-        if (!body.has("password") || !body.get("password").isJsonPrimitive()
-                || !body.get("password").getAsJsonPrimitive().isString()) throw new AppException(400, "비밀번호를 입력하세요.");
-        String value = body.get("password").getAsString();
+    private String password(JsonObject body, String key, boolean registering) {
+        if (!body.has(key) || !body.get(key).isJsonPrimitive()
+                || !body.get(key).getAsJsonPrimitive().isString()) throw new AppException(400, "비밀번호를 입력하세요.");
+        String value = body.get(key).getAsString();
         if (registering) {
             if (value.codePointCount(0, value.length()) < 8 || value.length() > 128) {
                 throw new AppException(400, "비밀번호는 8자 이상 128자 이하로 입력하세요.");

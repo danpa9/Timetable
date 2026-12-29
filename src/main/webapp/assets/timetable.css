@@ -48,6 +48,7 @@ button { border: 0; background: none; }
 .student-summary { color: #59736a; font-size: .8125rem; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .timetable-account .student-summary { color: #000000; }
 .affiliation-button { color: var(--accent-dark); }
+.timetable-account .account-link { color: var(--accent-dark); text-decoration: none; }
 .affiliation-dialog { width: min(420px, calc(100% - 30px)); }
 .affiliation-fields { display: grid; gap: 8px 11px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .affiliation-fields label:last-child { grid-column: 1 / -1; }

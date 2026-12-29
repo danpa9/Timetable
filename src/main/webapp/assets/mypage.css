@@ -1,0 +1,24 @@
+.mypage-body { min-height: 100dvh; height: auto; overflow: auto; display: block; }
+.mypage-body .header-actions .button { text-decoration: none; }
+.mypage-main { width: min(100% - 36px, 620px); margin: 34px auto 60px; display: grid; gap: 18px; }
+.mypage-main > h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.045em; }
+.mypage-card { padding: 26px; }
+.mypage-card h2 { font-size: 1.125rem; font-weight: 700; margin-bottom: 18px; }
+.mypage-card .text-input { background: white; }
+.mypage-card > .field-label { margin-top: 16px; }
+.mypage-card > .button { margin-top: 16px; }
+.mypage-identity { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; }
+.mypage-identity dt { font-size: .8125rem; color: #687b78; }
+.mypage-identity dd { margin: 4px 0 0; font-weight: 600; }
+.mypage-group { border: 0; border-top: 1px solid var(--border); margin: 24px 0 0; padding: 20px 0 0; min-width: 0; }
+.mypage-group legend { float: left; width: 100%; font-weight: 700; margin-bottom: 4px; }
+.mypage-group legend + * { clear: both; }
+.mypage-group > .subtle { margin-bottom: 14px; }
+.additional-major { border: 1px solid var(--border); border-radius: 7px; padding: 16px; margin-bottom: 12px; }
+.additional-major-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+.additional-major-heading label { width: 140px; }
+.additional-major [data-remove-major] { color: #9c422d; }
+.mypage-message { font-size: .875rem; line-height: 1.6; margin-top: 14px; color: var(--accent-dark); }
+.mypage-message.error { color: #9c422d; }
+.mypage-message:empty { display: none; }
+@media (max-width: 500px) { .mypage-card { padding: 20px 16px; } }

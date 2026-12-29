@@ -1,5 +1,5 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=selected-filter-1";
-import { createAffiliationSelector } from "./affiliation.js?v=affiliation-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=my-page-1";
+import { createAffiliationSelector } from "./affiliation.js?v=my-page-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 
 (() => {
@@ -98,8 +98,10 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         studentProfile = student;
         const summary = byId("student-summary");
         summary.textContent = student.name + " · " + student.grade + "학년";
+        const additional = student.additionalMajors.map(item =>
+            (item.type === "DOUBLE" ? "복수전공 " : "부전공 ") + (item.major || item.departmentName));
         summary.title = [studentId, student.college, student.departmentName,
-            student.major === student.departmentName ? "" : student.major].filter(Boolean).join(" · ");
+            student.major === student.departmentName ? "" : student.major, ...additional].filter(Boolean).join(" · ");
         byId("open-affiliation").hidden = Boolean(student.college && student.departmentName);
     }
 

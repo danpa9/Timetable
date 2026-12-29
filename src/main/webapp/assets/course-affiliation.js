@@ -14,26 +14,35 @@ export function isCommonOffering(source) {
     return offeringNames(source).some(name => commonNames.has(name));
 }
 
+/** Lists the primary affiliation first, followed by double majors and minors. */
+function studentAffiliations(student) {
+    if (!student?.college || !student.departmentName) return [];
+    return [student, ...(student.additionalMajors ?? [])];
+}
+
 export function makeOwnMajorMatcher(student) {
-    const college = normalizeName(student?.college);
-    const department = normalizeName(student?.departmentName);
-    const major = normalizeName(student?.major);
-    if (!college || !department) return null;
+    const affiliations = studentAffiliations(student).map(({ college, departmentName, major }) => ({
+        college: normalizeName(college), department: normalizeName(departmentName), major: normalizeName(major)
+    }));
+    if (!affiliations.length) return null;
 
     return source => {
         if (isCommonOffering(source)) return false;
         const [offeringCollege, offeringDepartment, offeringMajor] = offeringNames(source);
-        return offeringCollege === college && offeringDepartment === department
-            && (!offeringMajor || offeringMajor === department || offeringMajor === major);
+        return affiliations.some(({ college, department, major }) =>
+            offeringCollege === college && offeringDepartment === department
+                && (!offeringMajor || offeringMajor === department || offeringMajor === major));
     };
 }
 
 export function makeAffiliationMatcher(student, selectedOfferings) {
-    if (!student?.college || !student.departmentName) {
+    const affiliations = studentAffiliations(student);
+    if (!affiliations.length) {
         return () => ({ visible: true, reason: "학생 소속이 등록되지 않았습니다." });
     }
-    const colleges = new Set([normalizeName(student.college)]);
-    const units = new Set([student.departmentName, student.major].map(normalizeName).filter(Boolean));
+    const colleges = new Set(affiliations.map(({ college }) => normalizeName(college)));
+    const units = new Set(affiliations.flatMap(({ departmentName, major }) => [departmentName, major])
+        .map(normalizeName).filter(Boolean));
     for (const offering of selectedOfferings) {
         if (isCommonOffering(offering)) continue;
         const [college, department, major] = offeringNames(offering);

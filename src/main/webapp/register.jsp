@@ -7,7 +7,7 @@
     <title>회원가입 · 시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=affiliation-1">
     <link rel="stylesheet" href="assets/auth.css?v=affiliation-1">
-    <script type="module" src="assets/auth.js?v=default-filter-1"></script>
+    <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>
 <body class="auth-body">
     <main class="auth-layout">

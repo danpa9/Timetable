@@ -38,6 +38,7 @@ DB 이름은 `jsp_timetable`입니다. 초기 테이블은 `db/01_create_tables.
 | 테이블 | 기본키 | 저장 내용 |
 |---|---|---|
 | `student` | `student_id` | 학번, 비밀번호 해시, 이름, 학년, 소속, 역할, 멘토링 횟수 |
+| `student_additional_major` | `student_id`, `college`, `department_name`, `major` | 학생별 복수전공·부전공 |
 | `department` | `college`, `department_name`, `major` | 회원가입과 강좌 필터에 쓰는 소속 목록 |
 | `course_section` | `course_code`, `section_no` | 분반별 과목명, 교수, 학점, 상태, 이수구분, 수강대상, 비고, 참고 정보 |
 | `class_time` | `course_code`, `section_no`, `weekday`, `period_code` | 한 분반의 요일·교시와 강의실 |

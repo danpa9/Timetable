@@ -7,7 +7,7 @@
     <title>로그인 · 시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=text-colors-1">
     <link rel="stylesheet" href="assets/auth.css?v=text-colors-1">
-    <script type="module" src="assets/auth.js?v=default-filter-1"></script>
+    <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>
 <body class="auth-body auth-login">
     <main class="auth-layout">

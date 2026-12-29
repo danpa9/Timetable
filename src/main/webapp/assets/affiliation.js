@@ -40,6 +40,13 @@ export function createAffiliationSelector(fields, departments) {
     selectDepartments();
 
     return {
+        select(affiliation) {
+            college.value = affiliation.college ?? "";
+            selectDepartments();
+            department.value = affiliation.departmentName ?? "";
+            selectMajors();
+            major.value = affiliation.major ?? "";
+        },
         value() {
             if (!college.value || !department.value || (major.required && !major.value)) {
                 throw new Error("단과대학, 학과·학부와 해당 전공을 선택하세요.");
