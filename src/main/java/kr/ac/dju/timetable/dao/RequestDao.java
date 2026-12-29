@@ -10,17 +10,23 @@ import kr.ac.dju.timetable.service.AppException;
 
 public final class RequestDao {
     public enum Status { RECEIVED, IN_PROGRESS, DONE }
-    /** Times are epoch milliseconds. statusChangedAt is null until an administrator changes the status. */
-    public record StudentRequest(String id, String studentId, String studentName, String title, String body,
+    /**
+     * Authors are anonymous, even to administrators: authorNumber counts authors by their first remaining request.
+     * Times are epoch milliseconds. statusChangedAt is null until an administrator changes the status.
+     */
+    public record StudentRequest(String id, int authorNumber, boolean mine, String title, String body,
                                  Status status, long createdAt, Long statusChangedAt) {}
     public record Listing(List<StudentRequest> requests, boolean truncated) {}
     private static final int MAX_OPEN = 10;
     private static final int MAX_LISTED = 500;
     private static final String SELECT = """
-            SELECT r.request_id,r.student_id,s.name,r.title,r.body,r.status,
+            SELECT r.request_id,a.author_number,r.student_id=? AS mine,r.title,r.body,r.status,
                    UNIX_TIMESTAMP(r.created_at)*1000 AS created_ms,
                    UNIX_TIMESTAMP(r.status_changed_at)*1000 AS changed_ms
-            FROM student_request r JOIN student s ON s.student_id=r.student_id
+            FROM student_request r JOIN (
+                SELECT student_id,ROW_NUMBER() OVER (ORDER BY MIN(request_id)) AS author_number
+                FROM student_request GROUP BY student_id
+            ) a ON a.student_id=r.student_id
             """;
     // Finished requests come last so that a long history never hides open ones.
     private static final String ORDER = " ORDER BY r.status='DONE', r.request_id DESC LIMIT " + (MAX_LISTED + 1);
@@ -32,12 +38,14 @@ public final class RequestDao {
         try (var connection = database.open();
              var statement = connection.prepareStatement(SELECT + "WHERE r.student_id=?" + ORDER)) {
             statement.setString(1, studentId);
+            statement.setString(2, studentId);
             return read(statement);
         }
     }
 
-    public Listing findAll() throws SQLException {
+    public Listing findAll(String viewerId) throws SQLException {
         try (var connection = database.open(); var statement = connection.prepareStatement(SELECT + ORDER)) {
+            statement.setString(1, viewerId);
             return read(statement);
         }
     }
@@ -128,7 +136,7 @@ public final class RequestDao {
                 long changedAt = result.getLong("changed_ms");
                 Long statusChangedAt = result.wasNull() ? null : changedAt;
                 requests.add(new StudentRequest(Long.toString(result.getLong("request_id")),
-                        result.getString("student_id"), result.getString("name"), result.getString("title"),
+                        result.getInt("author_number"), result.getBoolean("mine"), result.getString("title"),
                         result.getString("body"), Status.valueOf(result.getString("status")),
                         result.getLong("created_ms"), statusChangedAt));
             }

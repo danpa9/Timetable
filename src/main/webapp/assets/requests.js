@@ -56,13 +56,13 @@ function requestItem(request) {
     status.dataset.status = request.status;
     const isAdmin = user.role === "ADMIN";
     item.querySelector(".request-meta").textContent = [
-        isAdmin ? request.studentName + " (" + request.studentId + ")" : "",
+        "익명" + request.authorNumber,
         "등록 " + dateFormat.format(request.createdAt),
         request.statusChangedAt ? "상태 변경 " + dateFormat.format(request.statusChangedAt) : ""
     ].filter(Boolean).join(" · ");
     item.querySelector(".request-text").textContent = request.body;
     const actions = item.querySelector(".request-actions");
-    if (request.studentId === user.studentId && request.status === "RECEIVED") actions.append(deleteControl(request));
+    if (request.mine && request.status === "RECEIVED") actions.append(deleteControl(request));
     if (isAdmin) actions.append(statusControl(request));
     return item;
 }

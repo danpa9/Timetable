@@ -32,7 +32,7 @@ public final class RequestServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         handle(response, () -> switch (path(request)) {
             case "/api/requests" -> requests.findByStudent(studentId(request));
-            case "/api/admin/requests" -> requests.findAll();
+            case "/api/admin/requests" -> requests.findAll(studentId(request));
             default -> throw notFound();
         });
     }
