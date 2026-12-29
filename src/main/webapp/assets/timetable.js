@@ -488,7 +488,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
                 const description = [label, time, details, isMajor ? category : ""].filter(Boolean).join(", ");
                 const data = course.manualId ? `data-event-id="${escapeHtml(course.manualId)}"` : `data-key="${escapeHtml(keyOf(course))}"`;
-                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}</button>`;
+                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}${isMajor ? '<i class="major-mark" title="전공강좌"></i>' : ""}</button>`;
             }
             html += "</div>";
         }

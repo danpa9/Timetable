@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=header-4">
-    <script type="module" src="assets/timetable.js?v=liberal-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=major-mark-1">
+    <script type="module" src="assets/timetable.js?v=major-mark-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -100,7 +100,7 @@
                     </table>
                     <div class="list-message" id="list-message" role="status">강좌를 불러오는 중입니다.</div>
                 </div>
-                <div class="catalog-footer"><span id="catalog-result" class="subtle"></span><span class="subtle">＋로 강좌 추가 · 좌우로 스크롤해 열 보기</span></div>
+                <div class="catalog-footer"><span id="catalog-result" class="subtle"></span><span class="subtle">＋로 강좌 시간표에 추가 · 좌우로 스크롤해 열 보기</span></div>
             </section>
 
             <div class="panel-divider" id="panel-divider" role="separator" tabindex="0" aria-orientation="vertical"
