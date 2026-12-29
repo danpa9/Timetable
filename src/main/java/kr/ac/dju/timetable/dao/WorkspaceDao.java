@@ -26,11 +26,11 @@ public final class WorkspaceDao {
     public record EventTime(int day, int start, int end) {}
     public record ManualEvent(String id, String name, String classroom, String professor, BigDecimal credits,
                               List<EventTime> times) {}
-    public record Table(String id, String name, boolean allowOverlap, List<String> items, List<ManualEvent> events,
+    public record Table(String id, String name, boolean allowOverlap, String memo, List<String> items, List<ManualEvent> events,
                         Map<String, Integer> colorIndices) {}
     public record Workspace(List<Table> tables, List<String> completed, String completedVersion, String activeId,
                             Integer mentoringCount, int mentoringRequired) {}
-    private record TableSettings(String name, boolean allowOverlap) {}
+    private record TableSettings(String name, boolean allowOverlap, String memo) {}
     private record Period(int day, int number) {}
     private record ColorlessItem(long tableId, String key, boolean event) {}
     private static final int PALETTE_SIZE = 10;
@@ -83,6 +83,21 @@ public final class WorkspaceDao {
             requireOwner(connection, studentId, tableId);
             try (var statement = connection.prepareStatement("UPDATE timetable SET allow_overlap=? WHERE timetable_id=?")) {
                 statement.setBoolean(1, allowOverlap);
+                statement.setLong(2, tableId);
+                statement.executeUpdate();
+            }
+            return Long.toString(tableId);
+        });
+    }
+
+    public Workspace saveMemo(String studentId, long tableId, String memo, String expectedMemo) throws SQLException {
+        return transaction(studentId, connection -> {
+            String current = requireOwner(connection, studentId, tableId).memo();
+            if (!current.equals(memo) && !current.equals(expectedMemo)) {
+                throw new AppException(409, "메모가 다른 창에서 변경됐습니다. 창을 닫으면 최신 메모를 볼 수 있고, 다시 저장하면 지금 내용으로 바뀝니다.");
+            }
+            try (var statement = connection.prepareStatement("UPDATE timetable SET memo=? WHERE timetable_id=?")) {
+                statement.setString(1, memo);
                 statement.setLong(2, tableId);
                 statement.executeUpdate();
             }
@@ -273,12 +288,12 @@ public final class WorkspaceDao {
 
     private TableSettings requireOwner(Connection connection, String studentId, long tableId) throws SQLException {
         try (var statement = connection.prepareStatement(
-                "SELECT name,allow_overlap FROM timetable WHERE timetable_id=? AND student_id=? FOR SHARE")) {
+                "SELECT name,allow_overlap,memo FROM timetable WHERE timetable_id=? AND student_id=? FOR SHARE")) {
             statement.setLong(1, tableId);
             statement.setString(2, studentId);
             try (var result = statement.executeQuery()) {
                 if (!result.next()) throw new AppException(404, "시간표를 찾을 수 없습니다.");
-                return new TableSettings(result.getString("name"), result.getBoolean("allow_overlap"));
+                return new TableSettings(result.getString("name"), result.getBoolean("allow_overlap"), result.getString("memo"));
             }
         }
     }
@@ -427,7 +442,7 @@ public final class WorkspaceDao {
 
     private List<Table> tables(Connection connection, String studentId) throws SQLException {
         var tables = new LinkedHashMap<String, Table>();
-        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,t.allow_overlap,i.course_code,i.section_no,i.color_index FROM timetable t"
+        try (var statement = connection.prepareStatement("SELECT t.timetable_id,t.name,t.allow_overlap,t.memo,i.course_code,i.section_no,i.color_index FROM timetable t"
                 + " LEFT JOIN timetable_item i ON i.timetable_id=t.timetable_id WHERE t.student_id=? ORDER BY t.timetable_id,i.course_code")) {
             statement.setString(1, studentId);
             try (var result = statement.executeQuery()) {
@@ -436,7 +451,7 @@ public final class WorkspaceDao {
                     Table table = tables.get(id);
                     if (table == null) {
                         table = new Table(id, result.getString("name"), result.getBoolean("allow_overlap"),
-                                new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
+                                result.getString("memo"), new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
                         tables.put(id, table);
                     }
                     String code = result.getString("course_code");

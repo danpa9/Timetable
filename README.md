@@ -7,7 +7,7 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
 1. JDK 25 이상, Maven, Tomcat 10.1, MySQL 8을 준비합니다.
 2. 새 DB에는 `db/01_create_tables.sql`을 실행합니다. 기존 DB에는 적용하지 않은 갱신 SQL을 번호순으로 실행한 뒤 갱신된 앱을 배포합니다.
    - `db/02_add_admin_role.sql`은 `student.role` 컬럼이 없는 DB에 실행합니다.
-   - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql` → `08_add_catalog_reference_fields.sql` → `09_add_timetable_colors.sql` → `10_add_additional_majors.sql`
+   - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql` → `08_add_catalog_reference_fields.sql` → `09_add_timetable_colors.sql` → `10_add_additional_majors.sql` → `11_add_timetable_memo.sql`
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
 5. 앱을 처음 실행하면 빈 개설 분반 테이블에 전공 강좌 42개를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다. 회원가입에서 단과대학과 학과·학부를 고르고, 전공이 있는 학부에서는 전공도 선택합니다. 소속이 비어 있는 기존 계정은 로그인 후 **소속 등록**에서 저장합니다.
@@ -58,6 +58,10 @@ Tailscale Funnel 같은 프록시 뒤에서 실행할 때는 Tomcat `server.xml`
 
 시간표의 **⋯ → 시간 겹침 허용**은 시간표별로 저장되며, 기본값은 꺼짐입니다. 허용을 끄면 기존 겹침은 표시된 채로 남고, 강좌나 직접 일정을 추가할 때 새 겹침을 차단합니다. 개설강좌의 **겹치지 않는 강좌만** 필터는 현재 시간표와 교시가 겹치거나 이미 담은 학수번호의 분반을 목록에서 숨깁니다.
 
+## 시간표 메모
+
+시간표 아래의 **메모**를 누르면 시간표마다 최대 1,000자를 저장할 수 있습니다. 메모는 작성한 계정의 화면에 표시되며, 시간표를 삭제하면 함께 삭제됩니다. 개설강좌를 갱신하거나 새 학기로 교체해도 유지됩니다.
+
 ## 관리자 지정과 강좌 갱신
 
 회원가입한 계정의 기본 역할은 `STUDENT`입니다. 관리자로 지정할 계정으로 먼저 가입한 후 MySQL에서 아래 예시의 학번을 실제 학번으로 바꾸어 실행합니다.
@@ -82,7 +86,7 @@ DB 이름은 `jsp_timetable`입니다. 초기 테이블은 `db/01_create_tables.
 | `course_section` | `course_code`, `section_no` | 분반별 과목명, 교수, 학점, 상태, 이수구분, 수강대상, 비고, 참고 정보 |
 | `class_time` | `course_code`, `section_no`, `weekday`, `period_code` | 한 분반의 요일·교시와 강의실 |
 | `completed_course` | `student_id`, `course_code` | 학생별 이수 과목의 학수번호 |
-| `timetable` | `timetable_id` | 학생이 만든 시간표의 이름과 시간 겹침 허용 여부 |
+| `timetable` | `timetable_id` | 학생이 만든 시간표의 이름, 시간 겹침 허용 여부, 메모 |
 | `timetable_item` | `timetable_id`, `course_code` | 시간표에 담은 강좌와 선택 분반 |
 | `timetable_event` | `timetable_id`, `event_id` | 직접 만든 일정의 이름, 장소, 교수, 학점 |
 | `timetable_event_time` | `timetable_id`, `event_id`, `weekday`, `start_period` | 직접 만든 일정의 요일과 시작·종료 교시 |

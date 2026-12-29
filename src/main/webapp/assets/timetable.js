@@ -31,6 +31,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     let { firstPeriod, lastPeriod, dayCount } = defaultGrid;
     let eventDraftId = "";
     let nameMode = "create";
+    let memoDraft = { tableId: null, saved: "" };
     let nameSort = false;
     let inspectedCourseKey = "";
     let previewKey = null;
@@ -56,7 +57,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
 
     function currentTable() {
         return state.tables.find(table => table.id === state.activeId)
-            || { id: null, name: "", allowOverlap: false, items: [], events: [], colorIndices: {} };
+            || { id: null, name: "", allowOverlap: false, memo: "", items: [], events: [], colorIndices: {} };
     }
 
     function keyOf(course) {
@@ -202,7 +203,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     async function mutate(path, payload, preferredId = state.activeId, errorOutput = null) {
         if (mutationBusy) return false;
         mutationBusy = true;
-        const controls = [...document.querySelectorAll('dialog[open] button, dialog[open] input, dialog[open] select')]
+        const controls = [...document.querySelectorAll('dialog[open] button, dialog[open] input, dialog[open] select, dialog[open] textarea')]
             .map(element => [element, element.disabled]);
         controls.forEach(([element]) => { element.disabled = true; });
         document.querySelector(".workspace").inert = true;
@@ -516,6 +517,14 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         more.setAttribute("aria-label", "정해진 시간 없는 일정 전체 보기");
     }
 
+    function renderMemo() {
+        const memo = currentTable().memo;
+        const preview = byId("memo-preview");
+        preview.textContent = memo.trim().replace(/\s+/g, " ") || "이 시간표에 메모를 남겨 보세요";
+        preview.classList.toggle("placeholder", !memo);
+        byId("open-memo").title = memo;
+    }
+
     function renderSummary() {
         const courses = selectedCourses();
         const events = manualEvents();
@@ -546,6 +555,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         renderCatalog();
         renderWeek();
         renderUntimedEvents();
+        renderMemo();
         renderSummary();
     }
 
@@ -776,6 +786,44 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         byId("timetable-name").focus();
     }
 
+    function renderMemoCount() {
+        const input = byId("memo-text");
+        byId("memo-count").textContent = input.value.length + " / " + input.maxLength + "자";
+    }
+
+    function openMemo() {
+        const table = currentTable();
+        memoDraft = { tableId: table.id, saved: table.memo };
+        byId("memo-table-name").textContent = table.name;
+        byId("memo-text").value = table.memo;
+        byId("memo-error").textContent = "";
+        renderMemoCount();
+        byId("memo-dialog").showModal();
+        byId("memo-text").focus();
+    }
+
+    function closeMemo() {
+        if (mutationBusy) return;
+        const dialog = byId("memo-dialog");
+        if (byId("memo-text").value.trimEnd() === memoDraft.saved) { dialog.close(); return; }
+        confirmAction("메모 닫기", "저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?", "저장 안 함", () => dialog.close());
+    }
+
+    async function submitMemo(event) {
+        event.preventDefault();
+        if (mutationBusy) return;
+        byId("memo-error").textContent = "";
+        const { tableId, saved } = memoDraft;
+        const memo = byId("memo-text").value.trimEnd();
+        if (await mutate("timetables/memo", { id: tableId, memo, expectedMemo: saved }, tableId, byId("memo-error"))) {
+            byId("memo-dialog").close();
+            toast(memo ? "메모를 저장했습니다." : "메모를 비웠습니다.");
+            return;
+        }
+        // After a conflict the workspace is current, so saving again replaces the newer memo knowingly.
+        memoDraft.saved = state.tables.find(table => table.id === tableId)?.memo ?? saved;
+    }
+
     function closeMenu() {
         byId("table-menu").hidden = true;
         byId("table-menu-button").setAttribute("aria-expanded", "false");
@@ -892,6 +940,11 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         });
         byId("new-timetable").addEventListener("click", () => openNameDialog("create"));
         byId("new-manual-event").addEventListener("click", openManualEventForm);
+        byId("open-memo").addEventListener("click", openMemo);
+        byId("memo-form").addEventListener("submit", submitMemo);
+        byId("memo-text").addEventListener("input", () => { renderMemoCount(); byId("memo-error").textContent = ""; });
+        byId("memo-dialog").addEventListener("cancel", event => { event.preventDefault(); closeMemo(); });
+        document.querySelectorAll("[data-close-memo]").forEach(button => button.addEventListener("click", closeMemo));
         byId("event-form").addEventListener("submit", submitManualEvent);
         byId("event-form").addEventListener("input", () => { byId("event-error").textContent = ""; });
         byId("event-credits").addEventListener("change", updateCustomCredits);
@@ -948,7 +1001,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         byId("delete-timetable").addEventListener("click", () => {
             closeMenu();
             const table = currentTable();
-            confirmAction("시간표 삭제", "‘" + table.name + "’ 시간표와 그 안의 강좌·일정을 삭제할까요?", "삭제", async () => {
+            confirmAction("시간표 삭제", "‘" + table.name + "’ 시간표와 그 안의 강좌·일정·메모를 삭제할까요?", "삭제", async () => {
                 await mutate("timetables/delete", { id: table.id }, null);
             });
         });
@@ -1087,7 +1140,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             if (freshLogin) savePreferences();
             try { sessionStorage.removeItem(pendingLoginKey); }
             catch (error) { /* The page remains usable without session storage. */ }
-            for (const control of ["timetable-select", "new-timetable", "new-manual-event", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
+            for (const control of ["timetable-select", "new-timetable", "new-manual-event", "open-memo", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
         } catch (error) {
             byId("list-message").hidden = false;
             byId("list-message").innerHTML = '강좌 목록을 불러오지 못했습니다.<br><button class="button secondary" type="button" id="retry-catalog">다시 불러오기</button>';

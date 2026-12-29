@@ -268,6 +268,11 @@ button { border: 0; background: none; }
 .untimed-event-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .untimed-event-button span { white-space: nowrap; }
 .untimed-more { flex-shrink: 0; font-size: .75rem; color: var(--accent-dark); padding: 4px 2px; text-decoration: underline; }
+.memo-bar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin: 8px 20px 0; border: 1px solid #e3e9e8; padding: 6px 8px; font-size: .75rem; text-align: left; }
+.memo-bar strong { font-weight: 600; color: #526862; white-space: nowrap; }
+.memo-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memo-bar .placeholder { color: #687b78; }
+.memo-bar:hover:not(:disabled) { background: #f3f7f5; }
 .conflict-notice { margin: 10px 20px 0; flex-shrink: 0; border-radius: 4px; background: #fcf2ed; color: #aa6c53; padding: 7px 10px; display: flex; align-items: center; gap: 8px; }
 .conflict-notice > span { width: 15px; height: 15px; display: inline-flex; justify-content: center; align-items: center; border: 1px solid #d3a188; border-radius: 50%; font-size: 11px; }
 
@@ -280,6 +285,9 @@ button { border: 0; background: none; }
 .dialog { padding: 25px; border: 1px solid #dce5e1; border-radius: 10px; color: var(--ink); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); box-shadow: 0 18px 65px #173f3826; }
 .dialog::backdrop { background: #213d3b55; backdrop-filter: blur(2px); }
 .name-dialog { width: 420px; }
+.memo-dialog { width: 520px; }
+#memo-text { height: auto; min-height: 120px; padding: 10px 12px; line-height: 1.6; resize: vertical; font-family: inherit; color: inherit; }
+.memo-count { margin-top: 6px; text-align: right; }
 .course-dialog { width: 470px; padding: 0; }
 .dialog.event-dialog { width: 560px; color: #000000; }
 .event-dialog .field-label, .event-dialog .text-input { color: inherit; }
@@ -392,7 +400,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
     .panel-heading { padding-left: 16px; padding-right: 16px; }
     .timetable-toolbar { margin: 0 12px; }
     .week-container { margin-left: 12px; margin-right: 12px; }
-    .untimed-events { margin-left: 12px; margin-right: 12px; }
+    .untimed-events, .memo-bar { margin-left: 12px; margin-right: 12px; }
     .catalog-footer { padding: 0 15px; }
     .catalog-footer span:last-child { display: none; }
 }

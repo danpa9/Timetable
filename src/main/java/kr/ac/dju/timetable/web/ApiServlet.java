@@ -33,6 +33,7 @@ import kr.ac.dju.timetable.service.LoginLimiter;
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
     private static final int MAX_ADDITIONAL_MAJORS = 4;
+    private static final int MAX_MEMO_LENGTH = 1000;
     private static final int EVENT_DAYS = 7;
     private static final int EVENT_PERIODS = 20;
     private static final BigDecimal MAX_EVENT_CREDITS = new BigDecimal("999.9");
@@ -123,6 +124,8 @@ public final class ApiServlet extends HttpServlet {
                 case "/timetables/delete" -> workspaces.delete(studentId(request), tableId(body));
                 case "/timetables/overlap" -> workspaces.setOverlapPermission(studentId(request), tableId(body),
                         booleanValue(body, "allowOverlap"));
+                case "/timetables/memo" -> workspaces.saveMemo(studentId(request), tableId(body),
+                        memo(body, "memo"), memo(body, "expectedMemo"));
                 case "/items/select" -> workspaces.selectCourse(studentId(request), tableId(body),
                         text(body, "code", 32), text(body, "section", 16), optionalText(body, "expectedSection", 16));
                 case "/items/remove" -> workspaces.removeCourse(studentId(request), tableId(body),
@@ -228,6 +231,21 @@ public final class ApiServlet extends HttpServlet {
         if (value.isEmpty() || value.codePointCount(0, value.length()) > max
                 || value.codePoints().anyMatch(Character::isISOControl)) throw new AppException(400, "입력 길이와 내용을 확인하세요.");
         return value;
+    }
+
+    private String memo(JsonObject body, String key) {
+        var value = body.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+            throw new AppException(400, "메모 내용을 확인하세요.");
+        }
+        String memo = value.getAsString().replace("\r\n", "\n").stripTrailing();
+        if (memo.codePointCount(0, memo.length()) > MAX_MEMO_LENGTH) {
+            throw new AppException(400, "메모는 " + MAX_MEMO_LENGTH + "자까지 입력할 수 있습니다.");
+        }
+        if (memo.codePoints().anyMatch(point -> Character.isISOControl(point) && point != '\n' && point != '\t')) {
+            throw new AppException(400, "메모에 저장할 수 없는 문자가 있습니다.");
+        }
+        return memo;
     }
 
     private String optionalText(JsonObject body, String key, int max) {

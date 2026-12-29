@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=my-page-1">
-    <script type="module" src="assets/timetable.js?v=my-page-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=memo-1">
+    <script type="module" src="assets/timetable.js?v=memo-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -136,6 +136,7 @@
                     <ul id="untimed-list" aria-labelledby="untimed-title"></ul>
                     <button class="untimed-more" id="show-untimed" type="button" hidden></button>
                 </section>
+                <button class="memo-bar" id="open-memo" type="button" aria-haspopup="dialog" disabled><strong>메모</strong><span id="memo-preview"></span></button>
                 <div class="conflict-notice" id="conflict-notice" hidden><span aria-hidden="true">!</span><button type="button" id="show-conflicts"></button></div>
             </section>
         </div>
@@ -163,6 +164,16 @@
             <label class="field-label" for="timetable-name">시간표 이름</label>
             <input id="timetable-name" class="text-input" maxlength="40" required autocomplete="off" placeholder="예시 · 월요일 공강">
             <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>취소</button><button type="submit" class="button primary" id="name-submit">만들기</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="memo-dialog" class="dialog memo-dialog" aria-labelledby="memo-title">
+        <form id="memo-form">
+            <div class="dialog-heading"><div><h2 id="memo-title">시간표 메모</h2><p class="subtle" id="memo-table-name"></p></div><button type="button" class="icon-button" data-close-memo aria-label="닫기">×</button></div>
+            <textarea id="memo-text" class="text-input" maxlength="1000" rows="9" aria-labelledby="memo-title" aria-describedby="memo-count" placeholder="예시 · 수강신청 순서, 대체 과목, 확인할 내용"></textarea>
+            <p class="memo-count subtle" id="memo-count"></p>
+            <p id="memo-error" class="event-error" role="alert"></p>
+            <div class="dialog-actions"><button type="button" class="button secondary" data-close-memo>취소</button><button type="submit" class="button primary">메모 저장</button></div>
         </form>
     </dialog>
 

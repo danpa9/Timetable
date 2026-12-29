@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS timetable (
     student_id VARCHAR(20) NOT NULL,
     name VARCHAR(40) NOT NULL,
     allow_overlap BOOLEAN NOT NULL DEFAULT FALSE,
+    memo VARCHAR(1000) NOT NULL DEFAULT '',
     PRIMARY KEY (timetable_id),
     FOREIGN KEY (student_id) REFERENCES student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
