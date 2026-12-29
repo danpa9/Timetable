@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>요청 게시판 · 시간표 작업실</title>
+    <title>요청게시판 · 시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=requests-1">
     <link rel="stylesheet" href="assets/mypage.css?v=my-page-1">
     <link rel="stylesheet" href="assets/requests.css?v=requests-1">
@@ -18,7 +18,7 @@
         <div class="header-actions"><a class="button secondary" href="./">내 시간표</a></div>
     </header>
     <main class="mypage-main requests-main">
-        <h1>요청 게시판</h1>
+        <h1>요청게시판</h1>
         <p class="mypage-message" id="page-message" role="status">요청을 불러오는 중입니다.</p>
 
         <form class="panel mypage-card" id="request-form" aria-labelledby="request-form-title" hidden>

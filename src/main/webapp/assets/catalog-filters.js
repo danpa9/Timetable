@@ -303,6 +303,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
             const defaults = id === "year" && !fromPreset ? defaultYears() : null;
             setGroup(id, Array.isArray(values) ? values : defaults);
         }
+        alignLiberal();
     }
 
     const presets = Array.isArray(saved?.presets)
@@ -323,6 +324,13 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         return groups.get("category").checked.has("교양");
     }
 
+    // The liberal arts category is on exactly when at least one of its areas is selected.
+    function alignLiberal() {
+        const areas = groups.get("liberal").checked;
+        if (!availableLiberal()) areas.clear();
+        else if (!areas.size) groups.get("category").checked.delete("교양");
+    }
+
     function sync() {
         for (const dropdown of dropdowns) {
             let summary = selectionLabel(dropdown.id);
@@ -338,7 +346,10 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
                 const count = item.values.filter(value => group.checked.has(value)).length;
                 item.input.checked = count === item.values.length;
                 item.input.indeterminate = count > 0 && count < item.values.length;
-                item.input.disabled = item.id === "liberal" && !availableLiberal();
+                if (item.id === "category" && item.values[0] === "교양" && availableLiberal() && !isFull("liberal")) {
+                    item.input.checked = false;
+                    item.input.indeterminate = true;
+                }
                 if (item.id === "category" && generalCategoryByOwn.has(item.values[0])) {
                     item.input.disabled = !matchOwnMajor;
                     item.row.title = matchOwnMajor ? "" : "상단에서 소속을 등록하면 사용할 수 있습니다.";
@@ -382,6 +393,9 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
                 else if (id === "category") selectCategory(value);
                 else group.checked.add(value);
             }
+            if (id === "category" && values[0] === "교양") setGroup("liberal", input.checked ? null : []);
+            if (id === "liberal" && group.checked.size) selectCategory("교양");
+            alignLiberal();
             changed();
         });
         return row;
@@ -425,7 +439,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
             button.type = "button";
             button.addEventListener("click", () => {
                 setGroup(id, action);
-                if (id === "category") setGroup("liberal", null);
+                if (id === "category") setGroup("liberal", action);
                 changed();
             });
             controls.append(button);

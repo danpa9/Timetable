@@ -35,7 +35,7 @@ button { border: 0; background: none; }
 .center { text-align: center !important; }
 
 .app-header { min-height: 78px; display: flex; align-items: center; gap: 26px; padding: 0 30px; border-bottom: 1px solid var(--border); background: white; flex-shrink: 0; }
-.app-header.timetable-header { min-height: 68px; }
+.app-header.timetable-header { min-height: 68px; flex-wrap: wrap; row-gap: 8px; padding-block: 7px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: #203b3b; text-decoration: none; flex-shrink: 0; }
 .timetable-header .brand { color: #000000; }
 .brand-name { font-size: 1.25rem; font-weight: 750; letter-spacing: -.045em; }
@@ -48,7 +48,8 @@ button { border: 0; background: none; }
 .student-summary { color: #59736a; font-size: .8125rem; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .timetable-account .student-summary { color: #000000; }
 .affiliation-button { color: var(--accent-dark); }
-.timetable-account .account-link { color: var(--accent-dark); text-decoration: none; }
+.timetable-account .account-link { color: #000000; font-weight: 650; text-decoration: none; }
+.timetable-account .account-link:hover { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 4px; }
 .affiliation-dialog { width: min(420px, calc(100% - 30px)); }
 .affiliation-fields { display: grid; gap: 8px 11px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .affiliation-fields label:last-child { grid-column: 1 / -1; }
@@ -68,7 +69,8 @@ button { border: 0; background: none; }
 .button.primary:hover { background: var(--accent-dark); }
 .button.secondary { background: white; border-color: #d8e1e1; color: #4f6262; }
 .button.secondary:hover { background: #f5f8f7; border-color: #b8cbc7; }
-.session-controls .session-refresh, .completed-controls .upload-button { color: var(--accent-text); }
+.session-controls .session-refresh { color: var(--accent-text); }
+.completed-controls .upload-button { color: #647473; border-color: #e3e9e8; font-weight: 500; white-space: nowrap; }
 .document-icon { width: 14px; height: 17px; display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; position: relative; flex-shrink: 0; }
 .document-icon::before, .document-icon::after { content: ""; position: absolute; left: 3px; right: 3px; height: 1px; background: currentColor; top: 5px; }
 .document-icon::after { top: 9px; }
@@ -107,6 +109,8 @@ button { border: 0; background: none; }
 .filters .default-saved-filter.is-default { color: var(--accent-text); font-weight: 700; background: var(--accent-soft); }
 .filter-menu-actions { display: flex; gap: 13px; padding: 5px 12px; border-bottom: 1px solid var(--border); }
 .filter-options { max-height: min(48vh, 380px); overflow: auto; overscroll-behavior: contain; padding: 5px 8px; }
+/* These lists show every option at once. They scroll only when the window itself is too short. */
+:is(#category-filter, #period-filter) .filter-options { max-height: calc(100dvh - 165px); }
 .filter-option { display: flex; align-items: center; min-height: 29px; gap: 7px; padding: 3px 5px; font-size: .8125rem; cursor: pointer; }
 .filter-option:hover, .filter-option:focus-within { background: var(--accent-soft); }
 .filter-option input { margin: 0; accent-color: var(--accent); flex-shrink: 0; }
@@ -405,6 +409,13 @@ input[type="checkbox"] { accent-color: var(--accent); }
     .catalog-footer span:last-child { display: none; }
 }
 
+@media (max-width: 1180px) {
+    .app-header.timetable-header { column-gap: 14px; padding-inline: 18px; }
+    .timetable-header .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .timetable-header .session-label, .timetable-header .upload-button .document-icon { display: none; }
+    .timetable-header .upload-button { padding-inline: 11px; }
+}
+
 @media (max-height: 800px) and (min-width: 961px) {
     .app-header { min-height: 65px; }
     .app-header.timetable-header { min-height: 58px; }
@@ -415,6 +426,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 
 @media (max-width: 960px) {
+    :is(#category-filter, #period-filter) .filter-options { max-height: none; }
     body { height: auto; min-height: 100dvh; overflow: auto; }
     .app-header { min-height: 70px; padding: 0 18px; gap: 15px; }
     .app-header.timetable-header { min-height: 62px; }
@@ -440,8 +452,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 
 @media (max-width: 760px) {
-    .timetable-header { flex-wrap: wrap; gap: 8px 12px; padding-block: 7px; }
-    .timetable-header .header-actions { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    .timetable-header .header-actions { flex-basis: 100%; }
 }
 
 @media (max-width: 600px) {
@@ -455,9 +466,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
     .untimed-events { flex-wrap: wrap; }
     .untimed-events h3 { flex-basis: 100%; }
     .timetable-account { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
-    .timetable-header .session-label { display: none; }
     .header-actions { gap: 10px; }
-    .upload-button .document-icon { display: none; }
     .upload-button { padding: 8px 9px; }
     .logout-button { font-size: .75rem; }
 }
