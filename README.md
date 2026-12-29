@@ -69,3 +69,22 @@ UPDATE jsp_timetable.student SET role = 'ADMIN' WHERE student_id = '관리자_�
 관리자는 상단의 **개설강좌 관리**에서 해당 학기의 전공과 교양이 함께 들어 있는 전체 엑셀 파일을 선택하고 변경 사항을 미리 본 뒤 반영합니다. 같은 학기 갱신은 계속 개설되는 분반의 선택을 유지합니다. 새 학기 교체는 시간표 이름을 남겨 두고 선택 강좌를 비웁니다. 두 방식 모두 학생 계정, 개인 이수 목록, 직접 추가한 일정과 이전에 등록된 소속 목록을 유지합니다.
 
 다른 PC에 저장된 계정, 시간표, 이수 목록, 갱신한 강좌까지 옮기려면 기존 MySQL DB를 백업하고 새 PC에 복원합니다.
+
+## DB 구성
+
+DB 이름은 `jsp_timetable`입니다. 초기 테이블은 `db/01_create_tables.sql`을 실행해 생성합니다.
+
+| 테이블 | 기본키 | 저장 내용 |
+|---|---|---|
+| `student` | `student_id` | 학번, 비밀번호 해시, 이름, 학년, 소속, 역할, 멘토링 횟수 |
+| `student_additional_major` | `student_id`, `college`, `department_name`, `major` | 학생별 복수전공·부전공 |
+| `department` | `college`, `department_name`, `major` | 회원가입과 강좌 필터에 쓰는 소속 목록 |
+| `course_section` | `course_code`, `section_no` | 분반별 과목명, 교수, 학점, 상태, 이수구분, 수강대상, 비고, 참고 정보 |
+| `class_time` | `course_code`, `section_no`, `weekday`, `period_code` | 한 분반의 요일·교시와 강의실 |
+| `completed_course` | `student_id`, `course_code` | 학생별 이수 과목의 학수번호 |
+| `timetable` | `timetable_id` | 학생이 만든 시간표의 이름과 시간 겹침 허용 여부 |
+| `timetable_item` | `timetable_id`, `course_code` | 시간표에 담은 강좌와 선택 분반 |
+| `timetable_event` | `timetable_id`, `event_id` | 직접 만든 일정의 이름, 장소, 교수, 학점 |
+| `timetable_event_time` | `timetable_id`, `event_id`, `weekday`, `start_period` | 직접 만든 일정의 요일과 시작·종료 교시 |
+
+같은 과목에 여러 분반이 있어 `course_section`은 학수번호와 분반을 복합 기본키로 사용합니다. 한 분반이 여러 교시에 걸칠 수 있어 수업 시간은 `class_time`에 나누어 저장합니다. 한 학생은 여러 시간표를 가지고, 한 시간표에는 과목당 한 분반만 담을 수 있습니다.
