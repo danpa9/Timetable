@@ -6,6 +6,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     "use strict";
 
     const preferencePrefix = "dju.timetable.preferences.";
+    const guidePrefix = "dju.timetable.guide.";
     const pendingLoginKey = "dju.timetable.login-pending";
     const days = ["월", "화", "수", "목", "금", "토", "일"];
     const periodHours = [
@@ -53,6 +54,12 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     function readPreferences() {
         try { return JSON.parse(localStorage.getItem(preferencePrefix + studentId)) || {}; }
         catch (error) { return {}; }
+    }
+
+    function showGuideOnFirstVisit() {
+        try { if (localStorage.getItem(guidePrefix + studentId)) return; }
+        catch (error) { return; }
+        if (!document.querySelector("dialog[open]")) byId("guide-dialog").showModal();
     }
 
     function currentTable() {
@@ -1041,6 +1048,15 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             byId("course-dialog-body").innerHTML = '<ul class="conflict-list">' + findConflicts([...selectedCourses(), ...manualEvents()]).map(conflict => `<li><strong>${days[conflict.day - 1]}요일 ${conflict.period}교시</strong><br>${conflict.courses.map(course => escapeHtml(course.name + (course.manualId ? " (직접 추가)" : " " + course.section + "분반"))).join(" · ")}</li>`).join("") + `</ul><p class="subtle import-note">${overlapNote}</p>`;
             openCourseDialog({ footer: '<button type="button" class="button primary" data-close-dialog>확인</button>' });
         });
+        byId("open-guide").addEventListener("click", () => byId("guide-dialog").showModal());
+        byId("guide-dialog").addEventListener("close", () => {
+            try { localStorage.setItem(guidePrefix + studentId, "1"); }
+            catch (error) { /* The guide can still be opened from the header. */ }
+        });
+        byId("guide-open-completed").addEventListener("click", () => {
+            byId("guide-dialog").close();
+            byId("completed-dialog").showModal();
+        });
         byId("open-completed").addEventListener("click", () => byId("completed-dialog").showModal());
         byId("completed-dialog").addEventListener("close", () => {
             uploadController?.abort();
@@ -1140,7 +1156,8 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             if (freshLogin) savePreferences();
             try { sessionStorage.removeItem(pendingLoginKey); }
             catch (error) { /* The page remains usable without session storage. */ }
-            for (const control of ["timetable-select", "new-timetable", "new-manual-event", "open-memo", "table-menu-button", "open-completed", "logout"]) byId(control).disabled = false;
+            for (const control of ["timetable-select", "new-timetable", "new-manual-event", "open-memo", "table-menu-button", "open-completed", "open-guide", "logout"]) byId(control).disabled = false;
+            showGuideOnFirstVisit();
         } catch (error) {
             byId("list-message").hidden = false;
             byId("list-message").innerHTML = '강좌 목록을 불러오지 못했습니다.<br><button class="button secondary" type="button" id="retry-catalog">다시 불러오기</button>';
