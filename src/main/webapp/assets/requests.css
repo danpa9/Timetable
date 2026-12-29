@@ -1,0 +1,19 @@
+.requests-main { width: min(100% - 36px, 720px); }
+#request-body { height: auto; min-height: 110px; padding: 10px 12px; line-height: 1.6; resize: vertical; font-family: inherit; color: inherit; }
+.request-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.request-list-heading h2 { font-size: 1.125rem; font-weight: 700; }
+.request-filter .text-input { height: 38px; background: white; }
+.request-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.request-item { padding: 18px 20px; }
+.request-item-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.request-item h3 { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.request-status { flex-shrink: 0; padding: 3px 9px; border-radius: 5px; font-size: .75rem; font-weight: 650; background: #edf1f1; color: #4f6262; }
+.request-status[data-status="IN_PROGRESS"] { background: #fdf1dc; color: #80540a; }
+.request-status[data-status="DONE"] { background: var(--accent-soft); color: var(--accent-dark); }
+.request-meta { margin-top: 4px; color: #687b78; }
+.request-text { margin-top: 12px; font-size: .9375rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.request-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 12px; }
+.request-actions:empty { display: none; }
+.request-actions .text-input { width: auto; height: 36px; background: white; }
+.request-actions label { display: flex; align-items: center; gap: 8px; font-size: .8125rem; }
+.request-empty { margin-top: 14px; padding: 28px 20px; text-align: center; color: #687b78; }

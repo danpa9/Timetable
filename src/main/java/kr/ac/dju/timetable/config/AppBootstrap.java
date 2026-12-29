@@ -6,6 +6,7 @@ import jakarta.servlet.annotation.WebListener;
 import java.sql.DriverManager;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.CatalogImportDao;
+import kr.ac.dju.timetable.dao.RequestDao;
 import kr.ac.dju.timetable.dao.StudentDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
 import kr.ac.dju.timetable.web.Json;
@@ -22,6 +23,7 @@ public final class AppBootstrap implements ServletContextListener {
             context.setAttribute(Database.class.getName(), database);
             context.setAttribute(StudentDao.class.getName(), new StudentDao(database));
             context.setAttribute(WorkspaceDao.class.getName(), new WorkspaceDao(database));
+            context.setAttribute(RequestDao.class.getName(), new RequestDao(database));
             context.setAttribute(CatalogDao.class.getName(), catalog);
             context.setAttribute(CatalogImportDao.class.getName(), new CatalogImportDao(database, catalog));
         } catch (Exception error) {

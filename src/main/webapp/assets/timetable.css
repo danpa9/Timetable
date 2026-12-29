@@ -454,7 +454,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
     .credit-total strong { font-size: 1rem; }
     .untimed-events { flex-wrap: wrap; }
     .untimed-events h3 { flex-basis: 100%; }
-    .timetable-account { flex-basis: 100%; justify-content: flex-end; }
+    .timetable-account { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+    .timetable-header .session-label { display: none; }
     .header-actions { gap: 10px; }
     .upload-button .document-icon { display: none; }
     .upload-button { padding: 8px 9px; }

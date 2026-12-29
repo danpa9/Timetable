@@ -7,7 +7,7 @@
     <title>마이페이지 · 시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=my-page-1">
     <link rel="stylesheet" href="assets/mypage.css?v=my-page-1">
-    <script type="module" src="assets/mypage.js?v=my-page-1"></script>
+    <script type="module" src="assets/mypage.js?v=requests-1"></script>
 </head>
 <body class="mypage-body">
     <header class="app-header timetable-header">

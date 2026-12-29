@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=memo-1">
+    <link rel="stylesheet" href="assets/timetable.css?v=requests-1">
     <script type="module" src="assets/timetable.js?v=memo-1"></script>
 </head>
 <body>
@@ -24,6 +24,7 @@
                 <span id="student-summary" class="student-summary"></span>
                 <button class="text-button affiliation-button" id="open-affiliation" type="button" hidden>소속 등록</button>
                 <a href="mypage.jsp" class="text-button account-link">마이페이지</a>
+                <a href="requests.jsp" class="text-button account-link">요청</a>
             </div>
             <span id="completed-summary" class="completed-summary" hidden></span>
             <a href="admin.jsp" class="text-button admin-link" id="admin-link" hidden>개설강좌 관리</a>

@@ -1,36 +1,16 @@
 import { createAffiliationSelector } from "./affiliation.js?v=my-page-1";
+import { requestApi } from "./api.js?v=requests-1";
 import { passwordProblem } from "./password-policy.js?v=my-page-1";
 
 const maxAdditionalMajors = 4;
 const byId = id => document.getElementById(id);
 const additionalSelectors = new Map();
-let csrfToken = "";
 let departments = [];
 let primarySelector = null;
 
 function show(output, text, isError = false) {
     output.textContent = text;
     output.classList.toggle("error", isError);
-}
-
-async function requestApi(path, payload) {
-    const options = { cache: "no-store", signal: AbortSignal.timeout(20000) };
-    if (payload !== undefined) {
-        options.method = "POST";
-        options.headers = { "Content-Type": "application/json", "X-CSRF-Token": csrfToken };
-        options.body = JSON.stringify(payload);
-    }
-    let response;
-    let result;
-    try {
-        response = await fetch("api/" + path, options);
-        result = await response.json();
-    } catch (cause) {
-        throw new Error("서버에 연결하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.");
-    }
-    if (response.status === 401) location.replace("login.jsp");
-    if (!response.ok) throw new Error(result.message || "요청을 처리하지 못했습니다.");
-    return result;
 }
 
 function updateAdditionalControls() {
@@ -118,7 +98,6 @@ async function start() {
             location.replace("login.jsp");
             return;
         }
-        csrfToken = session.csrfToken;
         departments = await requestApi("departments");
         primarySelector = createAffiliationSelector(byId("primary-fields"), departments);
         renderStudent(session.user);
