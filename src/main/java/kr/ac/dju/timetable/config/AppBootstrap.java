@@ -4,11 +4,14 @@ import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 import java.sql.DriverManager;
+import java.time.Clock;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.CatalogImportDao;
 import kr.ac.dju.timetable.dao.RequestDao;
 import kr.ac.dju.timetable.dao.StudentDao;
+import kr.ac.dju.timetable.dao.VisitDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
+import kr.ac.dju.timetable.service.VisitTracker;
 import kr.ac.dju.timetable.web.Json;
 
 @WebListener
@@ -24,6 +27,9 @@ public final class AppBootstrap implements ServletContextListener {
             context.setAttribute(StudentDao.class.getName(), new StudentDao(database));
             context.setAttribute(WorkspaceDao.class.getName(), new WorkspaceDao(database));
             context.setAttribute(RequestDao.class.getName(), new RequestDao(database));
+            VisitDao visits = new VisitDao(database);
+            context.setAttribute(VisitDao.class.getName(), visits);
+            context.setAttribute(VisitTracker.class.getName(), new VisitTracker(visits::record, Clock.systemDefaultZone()));
             context.setAttribute(CatalogDao.class.getName(), catalog);
             context.setAttribute(CatalogImportDao.class.getName(), new CatalogImportDao(database, catalog));
         } catch (Exception error) {

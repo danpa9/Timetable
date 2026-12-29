@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.*;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.CatalogImportDao;
+import kr.ac.dju.timetable.dao.VisitDao;
 import kr.ac.dju.timetable.service.*;
 
 @WebServlet(urlPatterns = "/api/admin/*")
@@ -19,10 +20,25 @@ public final class AdminServlet extends HttpServlet {
     private static final String PREVIEW = "admin.catalog.preview";
     private static final int LIMIT = 5 * 1024 * 1024;
     private CatalogImportDao imports;
+    private VisitDao visits;
+    private VisitTracker tracker;
     private record Pending(String token, long createdAt, String catalog, String plan) implements java.io.Serializable {}
     @Override public void init() throws ServletException {
         imports = (CatalogImportDao) getServletContext().getAttribute(CatalogImportDao.class.getName());
-        if (imports == null) throw new ServletException("Catalog import is unavailable");
+        visits = (VisitDao) getServletContext().getAttribute(VisitDao.class.getName());
+        tracker = (VisitTracker) getServletContext().getAttribute(VisitTracker.class.getName());
+        if (imports == null || visits == null || tracker == null) throw new ServletException("Administrator services are unavailable");
+    }
+    @Override protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (!"/visits".equals(request.getPathInfo())) {
+            Json.send(response, 404, Map.of("message", "요청한 기능을 찾을 수 없습니다."));
+            return;
+        }
+        try { Json.send(response, 200, Map.of("active", tracker.activeCount(), "total", visits.total())); }
+        catch (SQLException error) {
+            getServletContext().log("Visit counts could not be read", error);
+            Json.send(response, 503, Map.of("message", "방문 인원을 불러오지 못했습니다."));
+        }
     }
     @Override protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {

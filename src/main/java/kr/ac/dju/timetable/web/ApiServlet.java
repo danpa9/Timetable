@@ -29,6 +29,7 @@ import kr.ac.dju.timetable.model.Student;
 import kr.ac.dju.timetable.service.AppException;
 import kr.ac.dju.timetable.service.CatalogFilters;
 import kr.ac.dju.timetable.service.LoginLimiter;
+import kr.ac.dju.timetable.service.VisitTracker;
 
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
@@ -45,6 +46,7 @@ public final class ApiServlet extends HttpServlet {
     private StudentDao students;
     private WorkspaceDao workspaces;
     private CatalogDao catalog;
+    private VisitTracker visits;
     private Map<String, List<String>> departmentAliases;
 
     @Override
@@ -52,7 +54,8 @@ public final class ApiServlet extends HttpServlet {
         students = (StudentDao) getServletContext().getAttribute(StudentDao.class.getName());
         workspaces = (WorkspaceDao) getServletContext().getAttribute(WorkspaceDao.class.getName());
         catalog = (CatalogDao) getServletContext().getAttribute(CatalogDao.class.getName());
-        if (students == null || workspaces == null || catalog == null) throw new ServletException("Application services are unavailable");
+        visits = (VisitTracker) getServletContext().getAttribute(VisitTracker.class.getName());
+        if (students == null || workspaces == null || catalog == null || visits == null) throw new ServletException("Application services are unavailable");
         try (var input = getServletContext().getResourceAsStream("/WEB-INF/data/department-aliases.json")) {
             if (input == null) throw new ServletException("Department aliases are unavailable");
             var aliasesType = new TypeToken<Map<String, List<String>>>() {};
@@ -214,6 +217,8 @@ public final class ApiServlet extends HttpServlet {
     }
 
     private Object logout(HttpServletRequest request) {
+        Object studentId = request.getSession().getAttribute("studentId");
+        if (studentId != null) visits.left(studentId.toString());
         request.getSession().invalidate();
         return Map.of("ok", true);
     }

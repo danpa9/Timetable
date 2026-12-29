@@ -35,6 +35,13 @@
         $("apply-import").disabled = busy || !preview?.canApply || (needsConfirm && !$("confirm-affected").checked) || noChanges;
         $("apply-import").textContent = busy ? "처리 중…" : noChanges ? "현재 강좌와 같습니다" : "미리보기 내용 반영";
     }
+    async function refreshVisits() {
+        try {
+            const visits = await api("admin/visits");
+            $("active-count").textContent = visits.active.toLocaleString("ko-KR") + "명";
+            $("visit-total").textContent = visits.total.toLocaleString("ko-KR") + "명";
+        } catch (error) { /* The catalog tools stay available without the counts. */ }
+    }
     async function refreshCurrent() {
         const data = await api("catalog");
         $("current-note").textContent = "현재 " + new Set(data.courses.map(c => c.code)).size + "개 과목 · " + data.courses.length + "개 분반";
@@ -92,6 +99,7 @@
             if (!session.authenticated) { location.replace("login.jsp"); return; }
             if (session.user.role !== "ADMIN") { location.replace("./"); return; }
             csrf = session.csrfToken; $("admin-user").textContent = session.user.name;
+            refreshVisits();
             await refreshCurrent(); updateControls();
         } catch (error) { message(error.message || "서버에 연결하지 못했습니다. 새로고침하세요.", "error"); }
     })();

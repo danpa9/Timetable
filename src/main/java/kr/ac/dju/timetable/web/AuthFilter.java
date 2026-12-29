@@ -15,6 +15,7 @@ import java.util.Base64;
 import java.util.Map;
 import java.sql.SQLException;
 import kr.ac.dju.timetable.dao.StudentDao;
+import kr.ac.dju.timetable.service.VisitTracker;
 
 @WebFilter("/*")
 public final class AuthFilter implements Filter {
@@ -80,6 +81,15 @@ public final class AuthFilter implements Filter {
                 && !token(session).equals(request.getHeader("X-CSRF-Token"))) {
             Json.send(response, 403, Map.of("message", "요청을 확인할 수 없습니다. 페이지를 새로고침하세요."));
             return;
+        }
+        if (authenticated) {
+            var visits = (VisitTracker) request.getServletContext().getAttribute(VisitTracker.class.getName());
+            try {
+                visits.seen(session.getAttribute("studentId").toString());
+            } catch (SQLException error) {
+                // Counting must never keep a student from using the timetable.
+                request.getServletContext().log("Visit could not be recorded", error);
+            }
         }
         if (authenticated && api) {
             response.setIntHeader("X-Session-Timeout-Seconds", session.getMaxInactiveInterval());
