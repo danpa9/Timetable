@@ -15,11 +15,14 @@ import java.util.Base64;
 import java.util.Map;
 import java.sql.SQLException;
 import kr.ac.dju.timetable.dao.StudentDao;
+import kr.ac.dju.timetable.dao.VisitDao;
 import kr.ac.dju.timetable.service.VisitTracker;
 
 @WebFilter("/*")
 public final class AuthFilter implements Filter {
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String VISIT = "visit";
+    private enum Visit { COUNTED, LOGGED_OUT }
 
     public static String token(HttpSession session) {
         synchronized (session) {
@@ -31,6 +34,26 @@ public final class AuthFilter implements Filter {
                 session.setAttribute("csrfToken", token);
             }
             return token;
+        }
+    }
+
+    /** The login page shown after logging out is not a new visit. Logging in again is. */
+    static void afterLogout(HttpSession session) { session.setAttribute(VISIT, Visit.LOGGED_OUT); }
+
+    /** Counts each session once, from the first request that returns its cookie, so clients without cookies are left out. */
+    private static void countVisit(HttpServletRequest request, HttpSession session, boolean authenticated) {
+        Object previous;
+        synchronized (session) {
+            previous = session.getAttribute(VISIT);
+            if (session.isNew() || previous == Visit.COUNTED || previous == Visit.LOGGED_OUT && !authenticated) return;
+            session.setAttribute(VISIT, Visit.COUNTED);
+        }
+        try {
+            ((VisitDao) request.getServletContext().getAttribute(VisitDao.class.getName())).add();
+        } catch (SQLException error) {
+            // Counting must never keep anyone from using the timetable. The next request tries again.
+            session.setAttribute(VISIT, previous);
+            request.getServletContext().log("Visit could not be recorded", error);
         }
     }
 
@@ -49,6 +72,7 @@ public final class AuthFilter implements Filter {
         response.setHeader("Cache-Control", "no-store");
         HttpSession session = request.getSession();
         boolean authenticated = session.getAttribute("studentId") != null;
+        countVisit(request, session, authenticated);
         boolean authPage = path.equals("/login.jsp") || path.equals("/register.jsp");
         boolean publicApi = path.equals("/api/session") || path.equals("/api/login") || path.equals("/api/register")
                 || (path.equals("/api/departments") && "GET".equals(request.getMethod()));
@@ -84,12 +108,7 @@ public final class AuthFilter implements Filter {
         }
         if (authenticated) {
             var visits = (VisitTracker) request.getServletContext().getAttribute(VisitTracker.class.getName());
-            try {
-                visits.seen(session.getAttribute("studentId").toString());
-            } catch (SQLException error) {
-                // Counting must never keep a student from using the timetable.
-                request.getServletContext().log("Visit could not be recorded", error);
-            }
+            visits.seen(session.getAttribute("studentId").toString());
         }
         if (authenticated && api) {
             response.setIntHeader("X-Session-Timeout-Seconds", session.getMaxInactiveInterval());

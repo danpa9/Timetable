@@ -27,9 +27,8 @@ public final class AppBootstrap implements ServletContextListener {
             context.setAttribute(StudentDao.class.getName(), new StudentDao(database));
             context.setAttribute(WorkspaceDao.class.getName(), new WorkspaceDao(database));
             context.setAttribute(RequestDao.class.getName(), new RequestDao(database));
-            VisitDao visits = new VisitDao(database);
-            context.setAttribute(VisitDao.class.getName(), visits);
-            context.setAttribute(VisitTracker.class.getName(), new VisitTracker(visits::record, Clock.systemDefaultZone()));
+            context.setAttribute(VisitDao.class.getName(), new VisitDao(database));
+            context.setAttribute(VisitTracker.class.getName(), new VisitTracker(Clock.systemDefaultZone()));
             context.setAttribute(CatalogDao.class.getName(), catalog);
             context.setAttribute(CatalogImportDao.class.getName(), new CatalogImportDao(database, catalog));
         } catch (Exception error) {

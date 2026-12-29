@@ -8,7 +8,7 @@
 .admin-title h1 { color: #000000; font-size: 1.75rem; letter-spacing: -.05em; margin-bottom: 9px; }
 .admin-description { color: #758587; font-size: .875rem; line-height: 1.65; }
 .admin-current-note { color: #758587; font-size: .875rem; white-space: nowrap; padding-bottom: 4px; }
-.visit-stats { display: flex; gap: 12px; margin: 0 0 20px; }
+.visit-stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 20px; }
 .visit-stats > div { display: flex; align-items: baseline; gap: 12px; padding: 12px 18px; background: white; border: 1px solid #e0e7e7; border-radius: 9px; }
 .visit-stats dt { font-size: .8125rem; color: #5f7173; }
 .visit-stats dd { margin: 0; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }

@@ -220,6 +220,7 @@ public final class ApiServlet extends HttpServlet {
         Object studentId = request.getSession().getAttribute("studentId");
         if (studentId != null) visits.left(studentId.toString());
         request.getSession().invalidate();
+        AuthFilter.afterLogout(request.getSession());
         return Map.of("ok", true);
     }
 

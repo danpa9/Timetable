@@ -39,7 +39,8 @@
         try {
             const visits = await api("admin/visits");
             $("active-count").textContent = visits.active.toLocaleString("ko-KR") + "명";
-            $("visit-total").textContent = visits.total.toLocaleString("ko-KR") + "명";
+            $("visit-total").textContent = visits.visits.toLocaleString("ko-KR") + "회";
+            $("account-count").textContent = visits.accounts.toLocaleString("ko-KR") + "개";
         } catch (error) { /* The catalog tools stay available without the counts. */ }
     }
     async function refreshCurrent() {
