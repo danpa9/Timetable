@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#203b3b">
     <title>시간표 작업실</title>
     <link rel="stylesheet" href="assets/timetable.css?v=major-mark-1">
-    <script type="module" src="assets/timetable.js?v=major-mark-1"></script>
+    <script type="module" src="assets/timetable.js?v=year-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">

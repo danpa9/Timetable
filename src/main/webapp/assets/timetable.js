@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=liberal-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=year-1";
 import { createAffiliationSelector } from "./affiliation.js?v=my-page-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 

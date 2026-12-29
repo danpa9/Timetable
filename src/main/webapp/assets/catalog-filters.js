@@ -272,18 +272,8 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         sync();
     }
 
-    function defaultYears() {
-        const grade = Number(getStudent()?.grade);
-        if (!Number.isInteger(grade) || grade < 1) return null;
-        return [...groups.get("year").options.keys()].filter(value => value === "allYears" || Number(value) <= grade);
-    }
-
-    function filterSettings(forPreset = false) {
-        const years = groups.get("year");
-        const defaultSelection = defaultYears() ?? [...years.options.keys()];
-        const hasDefaultYears = years.checked.size === defaultSelection.length
-            && defaultSelection.every(value => years.checked.has(value));
-        const selectedGroups = [...groups.keys()].filter(id => id === "year" ? forPreset || !hasDefaultYears : !isFull(id));
+    function filterSettings() {
+        const selectedGroups = [...groups.keys()].filter(id => !isFull(id));
         return {
             search: search.value,
             hideOverlap: hideOverlap.checked,
@@ -293,15 +283,14 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         };
     }
 
-    function restoreFilters(settings, fromPreset = false) {
+    function restoreFilters(settings) {
         search.value = typeof settings?.search === "string" ? settings.search : "";
         hideOverlap.checked = settings?.hideOverlap ?? hideOverlap.defaultChecked;
         showCanceled.checked = settings?.showCanceled ?? showCanceled.defaultChecked;
         hideOtherDepartments.checked = settings?.hideOtherDepartments ?? hideOtherDepartments.defaultChecked;
         for (const id of groups.keys()) {
             const values = settings?.groups?.[id];
-            const defaults = id === "year" && !fromPreset ? defaultYears() : null;
-            setGroup(id, Array.isArray(values) ? values : defaults);
+            setGroup(id, Array.isArray(values) ? values : null);
         }
         alignLiberal();
     }
@@ -310,7 +299,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         ? saved.presets.filter(entry => typeof entry?.name === "string" && entry.settings) : [];
     const defaultPreset = freshLogin ? presets.find(entry => entry.isDefault) : undefined;
     refreshOwnMajor();
-    restoreFilters(defaultPreset?.settings ?? saved, Boolean(defaultPreset));
+    restoreFilters(defaultPreset?.settings ?? saved);
     if (defaultPreset) hideCompleted.checked = defaultPreset.settings.hideCompleted ?? hideCompleted.defaultChecked;
 
     function selectionLabel(id) {
@@ -486,9 +475,9 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
     const savedFilters = mountSavedFilters(
         presets,
         defaultPreset?.name ?? saved?.selectedPresetName,
-        () => ({ ...filterSettings(true), hideCompleted: hideCompleted.checked }),
+        () => ({ ...filterSettings(), hideCompleted: hideCompleted.checked }),
         settings => {
-            restoreFilters(settings, true);
+            restoreFilters(settings);
             hideCompleted.checked = settings.hideCompleted ?? hideCompleted.defaultChecked;
             sync();
             onChange();
