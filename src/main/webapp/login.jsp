@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>로그인 · 시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=text-colors-1">
+    <title>로그인 · 대전시</title>
+    <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
     <link rel="stylesheet" href="assets/auth.css?v=text-colors-1">
     <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>

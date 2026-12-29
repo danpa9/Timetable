@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>요청게시판 · 시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=requests-1">
+    <title>요청게시판 · 대전시</title>
+    <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
     <link rel="stylesheet" href="assets/mypage.css?v=my-page-1">
     <link rel="stylesheet" href="assets/requests.css?v=requests-1">
     <script type="module" src="assets/requests.js?v=requests-1"></script>

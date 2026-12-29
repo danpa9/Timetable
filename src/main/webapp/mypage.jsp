@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>마이페이지 · 시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=my-page-1">
+    <title>마이페이지 · 대전시</title>
+    <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
     <link rel="stylesheet" href="assets/mypage.css?v=my-page-1">
     <script type="module" src="assets/mypage.js?v=requests-1"></script>
 </head>

@@ -9,6 +9,7 @@
         <img src="${pageContext.request.contextPath}/assets/everytime-icon.png" width="28" height="28" alt="">
     </a>
 </nav>
-<a class="brand" href="${pageContext.request.contextPath}/" aria-label="시간표 작업실 홈">
-    <span class="brand-name">시간표 작업실</span>
+<a class="brand" href="${pageContext.request.contextPath}/" aria-label="대전시 홈, 대전대 전용 시간표">
+    <span class="brand-name">대전시</span>
+    <span class="brand-meaning"><b>대</b>전대 <b>전</b>용 <b>시</b>간표</span>
 </a>

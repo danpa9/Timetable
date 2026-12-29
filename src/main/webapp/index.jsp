@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
-    <title>시간표 작업실</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=major-mark-1">
+    <title>대전시 · 대전대 전용 시간표</title>
+    <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
     <script type="module" src="assets/timetable.js?v=year-1"></script>
 </head>
 <body>

@@ -36,9 +36,11 @@ button { border: 0; background: none; }
 
 .app-header { min-height: 78px; display: flex; align-items: center; gap: 26px; padding: 0 30px; border-bottom: 1px solid var(--border); background: white; flex-shrink: 0; }
 .app-header.timetable-header { min-height: 68px; flex-wrap: wrap; row-gap: 8px; padding-block: 7px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; color: #203b3b; text-decoration: none; flex-shrink: 0; }
+.brand { display: inline-flex; align-items: baseline; gap: 8px; color: #203b3b; text-decoration: none; flex-shrink: 0; }
 .timetable-header .brand { color: #000000; }
 .brand-name { font-size: 1.25rem; font-weight: 750; letter-spacing: -.045em; }
+.brand-meaning { color: #647473; font-size: .75rem; white-space: nowrap; }
+.brand-meaning b { color: #000000; font-weight: 750; }
 .timetable-brand { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
 .site-shortcuts { display: flex; align-items: center; gap: 7px; }
 .site-shortcut { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 8px; background: white; }
