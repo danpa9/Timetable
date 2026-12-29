@@ -71,7 +71,7 @@
                 <details class="filter-popup" id="building-filter"></details>
                 <details class="filter-popup" id="department-filter"></details>
                 <label class="toggle-label"><input id="hide-completed" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
-                <label class="toggle-label" title="현재 시간표와 교시가 겹치거나 이미 담은 과목의 분반을 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>겹치지 않는 강좌만</span></label>
+                <label class="toggle-label" title="이미 담은 과목과, 지금 시간표와 시간이 겹치는 강좌를 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>담은 강좌 제외</span></label>
                 <label class="toggle-label"><input id="hide-other-departments" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
                 <label class="toggle-label"><input id="show-canceled" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>폐강 강좌 표시</span></label>
                 <button class="text-button filter-end-action" id="reset-filters" type="button">초기화</button>
@@ -167,7 +167,7 @@
                 <h3>이런 기능도 있습니다</h3>
                 <ul>
                     <li><strong>저장 필터</strong> 자주 쓰는 검색 조건을 저장하고 불러옵니다.</li>
-                    <li><strong>겹치지 않는 강좌만</strong> 지금 시간표의 빈 시간에 들어가는 강좌만 봅니다.</li>
+                    <li><strong>담은 강좌 제외</strong> 이미 담은 과목과, 지금 시간표와 시간이 겹치는 강좌를 목록에서 숨깁니다.</li>
                     <li><strong>시간 겹침 허용</strong> 시간표의 ⋯ 메뉴에서 켜면 겹치는 강좌도 담을 수 있습니다.</li>
                     <li><strong>새 시간표</strong> 여러 개를 만들어 비교하고, 시간표마다 메모를 남깁니다.</li>
                     <li><strong>직접 일정 추가</strong> 아르바이트나 동아리 같은 일정도 넣을 수 있습니다.</li>
