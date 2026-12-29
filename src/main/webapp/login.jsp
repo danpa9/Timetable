@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>로그인 · 대전시</title>
     <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
-    <link rel="stylesheet" href="assets/auth.css?v=text-colors-1">
+    <link rel="stylesheet" href="assets/auth.css?v=privacy-2">
     <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>
 <body class="auth-body auth-login">
@@ -27,7 +27,7 @@
             </form>
             <p class="auth-switch">처음 이용하시나요? <a href="register.jsp">회원가입</a></p>
         </section>
-        <p class="auth-school">대전대학교 컴퓨터공학과 허지용</p>
+        <p class="auth-school"><a href="privacy.jsp">개인정보 안내</a></p>
     </main>
 </body>
 </html>

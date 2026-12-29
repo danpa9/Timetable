@@ -74,10 +74,11 @@ public final class AuthFilter implements Filter {
         boolean authenticated = session.getAttribute("studentId") != null;
         countVisit(request, session, authenticated);
         boolean authPage = path.equals("/login.jsp") || path.equals("/register.jsp");
+        boolean publicPage = path.equals("/privacy.jsp");
         boolean publicApi = path.equals("/api/session") || path.equals("/api/login") || path.equals("/api/register")
                 || (path.equals("/api/departments") && "GET".equals(request.getMethod()));
         boolean api = path.startsWith("/api/") || path.equals("/completed-preview.jsp");
-        if (!authenticated && !authPage && !publicApi) {
+        if (!authenticated && !authPage && !publicPage && !publicApi) {
             if (api) Json.send(response, 401, Map.of("message", "로그인 후 이용하세요."));
             else response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;

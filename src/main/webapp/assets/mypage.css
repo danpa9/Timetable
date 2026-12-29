@@ -22,3 +22,5 @@
 .mypage-message.error { color: #9c422d; }
 .mypage-message:empty { display: none; }
 @media (max-width: 500px) { .mypage-card { padding: 20px 16px; } }
+.mypage-privacy { text-align: center; font-size: .8125rem; }
+.mypage-privacy a { color: #526862; }

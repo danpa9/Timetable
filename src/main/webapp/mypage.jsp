@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>마이페이지 · 대전시</title>
     <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
-    <link rel="stylesheet" href="assets/mypage.css?v=my-page-1">
+    <link rel="stylesheet" href="assets/mypage.css?v=privacy-1">
     <script type="module" src="assets/mypage.js?v=requests-1"></script>
 </head>
 <body class="mypage-body">
@@ -64,6 +64,7 @@
             <p class="mypage-message" id="password-message" role="status"></p>
             <button class="button primary" id="save-password" type="submit">비밀번호 변경</button>
         </form>
+        <p class="mypage-privacy"><a href="privacy.jsp">개인정보 안내</a></p>
     </main>
 
     <template id="additional-major-template">

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>회원가입 · 대전시</title>
     <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
-    <link rel="stylesheet" href="assets/auth.css?v=affiliation-1">
+    <link rel="stylesheet" href="assets/auth.css?v=privacy-2">
     <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>
 <body class="auth-body">
@@ -34,12 +34,15 @@
                 <p class="auth-help" id="password-help">문자, 숫자, 특수기호를 하나 이상씩 포함하세요.</p>
                 <label class="field-label" for="password-confirm">비밀번호 확인</label>
                 <input class="text-input" id="password-confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="비밀번호 다시 입력">
+                <div class="privacy-summary" role="note" aria-label="개인정보 안내 요약">
+                    <p>가입하면 학번, 이름, 학년, 소속과 이용하면서 저장한 내용을 시간표 제공을 위해 <strong>호주에 있는 서버</strong>에 삭제를 요청할 때까지 보관합니다.</p>
+                    <p>학교 공식 서비스가 아니니 <strong>학교 포털과 다른 비밀번호</strong>를 쓰세요. <a href="privacy.jsp">개인정보 안내 전체 보기</a></p>
+                </div>
                 <p class="auth-error" id="auth-error" role="alert" hidden></p>
                 <button class="button primary auth-submit" id="auth-submit" type="submit" disabled>가입하고 시작하기</button>
             </form>
             <p class="auth-switch">이미 계정이 있나요? <a href="login.jsp">로그인</a></p>
         </section>
-        <p class="auth-school">대전대학교 컴퓨터공학과</p>
     </main>
 </body>
 </html>
