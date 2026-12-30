@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>마이페이지 · 대전시</title>
     <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
-    <link rel="stylesheet" href="assets/mypage.css?v=privacy-1">
+    <link rel="stylesheet" href="assets/mypage.css?v=completed-1">
     <script type="module" src="assets/mypage.js?v=requests-1"></script>
 </head>
 <body class="mypage-body">
@@ -21,7 +21,10 @@
         <p class="mypage-message" id="page-message" role="status">내 정보를 불러오는 중입니다.</p>
 
         <form class="panel mypage-card" id="profile-form" aria-labelledby="profile-title" hidden>
-            <h2 id="profile-title">학적 정보</h2>
+            <div class="mypage-card-heading">
+                <h2 id="profile-title">학적 정보</h2>
+                <a class="button secondary" href="./#completed"><span class="document-icon" aria-hidden="true"></span>이수상황표 등록</a>
+            </div>
             <dl class="mypage-identity">
                 <div><dt>학번</dt><dd id="profile-id"></dd></div>
                 <div><dt>이름</dt><dd id="profile-name"></dd></div>

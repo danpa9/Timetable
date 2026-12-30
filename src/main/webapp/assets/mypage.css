@@ -7,6 +7,9 @@
 .mypage-card .text-input { background: white; }
 .mypage-card > .field-label { margin-top: 16px; }
 .mypage-card > .button { margin-top: 16px; }
+.mypage-card-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+.mypage-card-heading h2 { margin-bottom: 0; }
+.mypage-card-heading .button { padding: 7px 12px; font-size: .8125rem; text-decoration: none; white-space: nowrap; }
 .mypage-identity { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; }
 .mypage-identity dt { font-size: .8125rem; color: #687b78; }
 .mypage-identity dd { margin: 4px 0 0; font-weight: 600; }

@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#203b3b">
     <title>대전시 · 대전대 전용 시간표</title>
     <link rel="stylesheet" href="assets/timetable.css?v=guide-1">
-    <script type="module" src="assets/timetable.js?v=guide-1"></script>
+    <script type="module" src="assets/timetable.js?v=completed-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">

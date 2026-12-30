@@ -1157,7 +1157,10 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             try { sessionStorage.removeItem(pendingLoginKey); }
             catch (error) { /* The page remains usable without session storage. */ }
             for (const control of ["timetable-select", "new-timetable", "new-manual-event", "open-memo", "table-menu-button", "open-completed", "open-guide", "logout"]) byId(control).disabled = false;
-            showGuideOnFirstVisit();
+            if (location.hash === "#completed") {
+                history.replaceState(null, "", location.pathname + location.search);
+                byId("completed-dialog").showModal();
+            } else showGuideOnFirstVisit();
         } catch (error) {
             byId("list-message").hidden = false;
             byId("list-message").innerHTML = '강좌 목록을 불러오지 못했습니다.<br><button class="button secondary" type="button" id="retry-catalog">다시 불러오기</button>';
