@@ -16,10 +16,10 @@
         </div>
         <section class="auth-card" aria-labelledby="auth-title">
             <h1 id="auth-title">로그인</h1>
-            <p class="auth-description">학번으로 로그인하고 저장한 시간표를 이어서 만드세요.</p>
+            <p class="auth-description">아이디로 로그인하고 저장한 시간표를 이어서 만드세요.</p>
             <form id="auth-form" data-mode="login">
-                <label class="field-label" for="student-id">학번</label>
-                <input class="text-input" id="student-id" name="studentId" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="username" required placeholder="학번 입력">
+                <label class="field-label" for="student-id">아이디</label>
+                <input class="text-input" id="student-id" name="studentId" pattern="[A-Za-z0-9]+" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="아이디 입력" title="아이디는 영문과 숫자로 입력하세요.">
                 <label class="field-label" for="password">비밀번호</label>
                 <input class="text-input" id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required placeholder="비밀번호 입력">
                 <p class="auth-error" id="auth-error" role="alert" hidden></p>

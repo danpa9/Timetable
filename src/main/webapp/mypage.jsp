@@ -26,8 +26,8 @@
                 <a class="button secondary" href="./#completed"><span class="document-icon" aria-hidden="true"></span>이수상황표 등록</a>
             </div>
             <dl class="mypage-identity">
-                <div><dt>학번</dt><dd id="profile-id"></dd></div>
-                <div><dt>이름</dt><dd id="profile-name"></dd></div>
+                <div><dt>아이디</dt><dd id="profile-id"></dd></div>
+                <div><dt>닉네임</dt><dd id="profile-name"></dd></div>
             </dl>
             <label class="field-label" for="grade">학년</label>
             <select class="text-input" id="grade" name="grade" required>

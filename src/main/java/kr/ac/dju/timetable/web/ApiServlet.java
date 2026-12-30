@@ -18,6 +18,7 @@ import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -158,9 +159,9 @@ public final class ApiServlet extends HttpServlet {
             JsonObject body = body(request);
             String path = path(request);
             Object result = switch (path) {
-                case "/login" -> login(request, authenticate(request.getRemoteAddr(), studentNumber(body), password(body, "password", false)));
-                case "/register" -> login(request, students.register(registrationStudentNumber(body), password(body, "password", true),
-                        text(body, "name", 40), grade(body), affiliation(body)));
+                case "/login" -> login(request, authenticate(request.getRemoteAddr(), accountId(body), password(body, "password", false)));
+                case "/register" -> login(request, students.register(newAccountId(body), password(body, "password", true),
+                        text(body, "name", 20), grade(body), affiliation(body)));
                 case "/affiliation" -> {
                     students.saveAffiliation(studentId(request), affiliation(body));
                     yield sessionInfo(request);
@@ -342,19 +343,16 @@ public final class ApiServlet extends HttpServlet {
         return majors;
     }
 
-    private String studentNumber(JsonObject body) {
+    private String accountId(JsonObject body) {
         String value = text(body, "studentId", 20);
-        if (!value.matches("[0-9]{1,20}")) throw new AppException(400, "학번은 숫자로 입력하세요.");
-        return value;
+        if (!value.matches("[A-Za-z0-9]+")) throw new AppException(400, "아이디는 영문과 숫자로 입력하세요.");
+        return value.toLowerCase(Locale.ROOT);
     }
 
-    private String registrationStudentNumber(JsonObject body) {
-        var value = body.get("studentId");
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()
-                || !value.getAsString().matches("[0-9]{8}")) {
-            throw new AppException(400, "학번은 숫자 8자리로 입력하세요.");
-        }
-        return value.getAsString();
+    private String newAccountId(JsonObject body) {
+        String value = accountId(body);
+        if (value.length() < 4) throw new AppException(400, "아이디는 4자 이상 20자 이하로 입력하세요.");
+        return value;
     }
 
     private String password(JsonObject body, String key, boolean registering) {

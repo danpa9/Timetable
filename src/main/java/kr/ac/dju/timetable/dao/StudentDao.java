@@ -48,7 +48,7 @@ public final class StudentDao {
                         affiliation.departmentName(), List.of());
             } catch (SQLException error) {
                 connection.rollback();
-                if (error.getErrorCode() == 1062) throw new AppException(409, "이미 가입된 학번입니다.");
+                if (error.getErrorCode() == 1062) throw new AppException(409, "이미 사용 중인 아이디입니다. 다른 아이디를 입력하세요.");
                 throw error;
             } catch (RuntimeException error) {
                 connection.rollback();
@@ -61,7 +61,7 @@ public final class StudentDao {
         // The connection is returned before the password check, which is slow and may wait for its turn.
         String hash = passwordHash(studentId);
         Student student = Passwords.verify(password, hash) ? findById(studentId) : null;
-        if (student == null) throw new AppException(401, "학번 또는 비밀번호를 확인하세요.");
+        if (student == null) throw new AppException(401, "아이디 또는 비밀번호를 확인하세요.");
         return student;
     }
 

@@ -9,13 +9,13 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
    - `db/02_add_admin_role.sql`은 `student.role` 컬럼이 없는 DB에 실행합니다.
    - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql` → `08_add_catalog_reference_fields.sql` → `09_add_timetable_colors.sql` → `10_add_additional_majors.sql` → `11_add_timetable_memo.sql` → `12_add_student_requests.sql` → `13_add_visit_counts.sql`
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
-   - `TIMETABLE_UNCOUNTED_STUDENTS`에 학번을 쉼표로 구분해 넣으면, 그 학번으로 로그인한 접속은 총 방문에서 빠집니다. 접속 중과 총 계정에는 그대로 포함됩니다.
+   - `TIMETABLE_UNCOUNTED_STUDENTS`에 아이디를 쉼표로 구분해 넣으면, 그 아이디로 로그인한 접속은 총 방문에서 빠집니다. 접속 중과 총 계정에는 그대로 포함됩니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
 5. 앱을 처음 실행하면 빈 개설 분반 테이블에 전공 강좌 42개를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다. 회원가입에서 단과대학과 학과·학부를 고르고, 전공이 있는 학부에서는 전공도 선택합니다. 소속이 비어 있는 기존 계정은 로그인 후 **소속 등록**에서 저장합니다.
 
 ## 로그인 보호와 HTTPS
 
-10분 동안 같은 접속 주소에서 한 학번으로 5회, 여러 학번으로 합계 50회 로그인에 실패하면 해당 시도를 차단합니다. 한 학번의 실패가 모든 주소를 합쳐 30회에 이르면 그 학번의 로그인을 차단합니다. 차단은 첫 실패로부터 10분이 지나면 풀리며, 앱을 다시 시작해도 초기화됩니다.
+10분 동안 같은 접속 주소에서 한 아이디로 5회, 여러 아이디로 합계 50회 로그인에 실패하면 해당 시도를 차단합니다. 한 아이디의 실패가 모든 주소를 합쳐 30회에 이르면 그 아이디의 로그인을 차단합니다. 차단은 첫 실패로부터 10분이 지나면 풀리며, 앱을 다시 시작해도 초기화됩니다.
 
 세션 쿠키는 `Secure`로 설정되어 HTTPS와 `localhost`에서 사용합니다. `http://192.168.x.x`처럼 HTTPS가 아닌 주소에서는 로그인할 수 없습니다.
 
@@ -79,10 +79,10 @@ Tailscale Funnel 같은 프록시 뒤에서 실행할 때는 Tomcat `server.xml`
 
 ## 관리자 지정과 강좌 갱신
 
-회원가입한 계정의 기본 역할은 `STUDENT`입니다. 관리자로 지정할 계정으로 먼저 가입한 후 MySQL에서 아래 예시의 학번을 실제 학번으로 바꾸어 실행합니다.
+회원가입한 계정의 기본 역할은 `STUDENT`입니다. 관리자로 지정할 계정으로 먼저 가입한 후 MySQL에서 아래 예시의 아이디를 실제 아이디로 바꾸어 실행합니다.
 
 ```sql
-UPDATE jsp_timetable.student SET role = 'ADMIN' WHERE student_id = '관리자_학번';
+UPDATE jsp_timetable.student SET role = 'ADMIN' WHERE student_id = '관리자_아이디';
 ```
 
 관리자는 상단의 **개설강좌 관리**에서 해당 학기의 전공과 교양이 함께 들어 있는 전체 엑셀 파일을 선택하고 변경 사항을 미리 본 뒤 반영합니다. 같은 학기 갱신은 계속 개설되는 분반의 선택을 유지합니다. 새 학기 교체는 시간표 이름을 남겨 두고 선택 강좌를 비웁니다. 두 방식 모두 학생 계정, 개인 이수 목록, 직접 추가한 일정과 이전에 등록된 소속 목록을 유지합니다.
@@ -95,7 +95,7 @@ DB 이름은 `jsp_timetable`입니다. 초기 테이블은 `db/01_create_tables.
 
 | 테이블 | 기본키 | 저장 내용 |
 |---|---|---|
-| `student` | `student_id` | 학번, 비밀번호 해시, 이름, 학년, 소속, 역할, 멘토링 횟수 |
+| `student` | `student_id` | 로그인 아이디(`student_id`), 비밀번호 해시, 닉네임(`name`), 학년, 소속, 역할, 멘토링 횟수 |
 | `student_additional_major` | `student_id`, `college`, `department_name`, `major` | 학생별 복수전공·부전공 |
 | `department` | `college`, `department_name`, `major` | 회원가입과 강좌 필터에 쓰는 소속 목록 |
 | `course_section` | `course_code`, `section_no` | 분반별 과목명, 교수, 학점, 상태, 이수구분, 수강대상, 비고, 참고 정보 |
