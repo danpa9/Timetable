@@ -19,8 +19,9 @@ public final class AppBootstrap implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent event) {
         var context = event.getServletContext();
+        Database database = null;
         try {
-            Database database = new Database(context);
+            database = new Database(context);
             CatalogDao catalog = new CatalogDao(database);
             catalog.seedIfEmpty(context, Json.GSON);
             context.setAttribute(Database.class.getName(), database);
@@ -32,6 +33,7 @@ public final class AppBootstrap implements ServletContextListener {
             context.setAttribute(CatalogDao.class.getName(), catalog);
             context.setAttribute(CatalogImportDao.class.getName(), new CatalogImportDao(database, catalog));
         } catch (Exception error) {
+            if (database != null) database.close();
             context.log("Database initialization failed", error);
             throw new IllegalStateException("Database initialization failed", error);
         }
@@ -40,6 +42,7 @@ public final class AppBootstrap implements ServletContextListener {
     @Override
     public void contextDestroyed(ServletContextEvent event) {
         ClassLoader loader = getClass().getClassLoader();
+        if (event.getServletContext().getAttribute(Database.class.getName()) instanceof Database database) database.close();
         try {
             Class.forName("com.mysql.cj.jdbc.AbandonedConnectionCleanupThread")
                     .getMethod("checkedShutdown").invoke(null);

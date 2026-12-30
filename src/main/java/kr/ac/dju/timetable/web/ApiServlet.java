@@ -8,6 +8,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
@@ -17,7 +19,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.StudentDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
@@ -34,6 +39,8 @@ import kr.ac.dju.timetable.service.VisitTracker;
 @WebServlet(urlPatterns = "/api/*", loadOnStartup = 1)
 public final class ApiServlet extends HttpServlet {
     private static final int MAX_ADDITIONAL_MAJORS = 4;
+    // Imports replace the copy at once. The age limit covers changes made directly in the database.
+    private static final long CATALOG_COPY_AGE = TimeUnit.MINUTES.toNanos(5);
     private static final int MAX_MEMO_LENGTH = 1000;
     private static final int EVENT_DAYS = 7;
     private static final int EVENT_PERIODS = 20;
@@ -42,6 +49,11 @@ public final class ApiServlet extends HttpServlet {
     private static final Pattern PASSWORD_DIGIT = Pattern.compile("\\p{Nd}");
     private static final Pattern PASSWORD_SYMBOL = Pattern.compile("[\\p{P}\\p{S}]");
 
+    /** The catalog response, which is the same for everyone. */
+    private record CatalogCopy(byte[] gzip, long revision, long createdAt) {}
+
+    private final Object catalogLock = new Object();
+    private volatile CatalogCopy catalogCopy;
     private final LoginLimiter loginLimiter = new LoginLimiter();
     private StudentDao students;
     private WorkspaceDao workspaces;
@@ -69,10 +81,13 @@ public final class ApiServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
+            if (path(request).equals("/catalog")) {
+                sendCatalog(request, response);
+                return;
+            }
             Object result = switch (path(request)) {
                 case "/session" -> sessionInfo(request);
                 case "/workspace" -> workspaces.load(studentId(request));
-                case "/catalog" -> catalogWithFilters();
                 case "/departments" -> catalog.loadDepartments();
                 default -> throw new AppException(404, "요청한 기능을 찾을 수 없습니다.");
             };
@@ -83,6 +98,46 @@ public final class ApiServlet extends HttpServlet {
             getServletContext().log("Database read failed", error);
             Json.send(response, 503, Map.of("message", "DB에서 자료를 읽지 못했습니다. 잠시 후 다시 시도하세요."));
         }
+    }
+
+    private void sendCatalog(HttpServletRequest request, HttpServletResponse response) throws SQLException, IOException {
+        CatalogCopy copy = catalogCopy;
+        if (outdated(copy)) {
+            synchronized (catalogLock) {
+                copy = catalogCopy;
+                if (outdated(copy)) {
+                    // Read the revision first: an import that finishes during the load makes this copy outdated.
+                    long revision = catalog.revision();
+                    byte[] json = Json.GSON.toJson(catalogWithFilters()).getBytes(StandardCharsets.UTF_8);
+                    copy = new CatalogCopy(gzip(json), revision, System.nanoTime());
+                    catalogCopy = copy;
+                }
+            }
+        }
+        response.setContentType("application/json; charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Vary", "Accept-Encoding");
+        String accepted = request.getHeader("Accept-Encoding");
+        if (accepted != null && accepted.contains("gzip")) {
+            response.setHeader("Content-Encoding", "gzip");
+            response.setContentLength(copy.gzip().length);
+            response.getOutputStream().write(copy.gzip());
+        } else {
+            try (var json = new GZIPInputStream(new ByteArrayInputStream(copy.gzip()))) {
+                json.transferTo(response.getOutputStream());
+            }
+        }
+    }
+
+    private boolean outdated(CatalogCopy copy) {
+        return copy == null || copy.revision() != catalog.revision()
+                || System.nanoTime() - copy.createdAt() >= CATALOG_COPY_AGE;
+    }
+
+    private static byte[] gzip(byte[] content) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new GZIPOutputStream(bytes)) { output.write(content); }
+        return bytes.toByteArray();
     }
 
     private JsonObject catalogWithFilters() throws SQLException {
@@ -187,6 +242,10 @@ public final class ApiServlet extends HttpServlet {
             return student;
         } catch (SQLException | GeneralSecurityException error) {
             loginLimiter.cancelled(address, studentId);
+            throw error;
+        } catch (AppException error) {
+            // Only a wrong password counts as a failed login, not a password that was never checked.
+            if (error.status() != 401) loginLimiter.cancelled(address, studentId);
             throw error;
         }
     }

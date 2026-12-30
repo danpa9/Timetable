@@ -58,14 +58,19 @@ public final class StudentDao {
     }
 
     public Student authenticate(String studentId, String password) throws SQLException, GeneralSecurityException {
+        // The connection is returned before the password check, which is slow and may wait for its turn.
+        String hash = passwordHash(studentId);
+        Student student = Passwords.verify(password, hash) ? findById(studentId) : null;
+        if (student == null) throw new AppException(401, "학번 또는 비밀번호를 확인하세요.");
+        return student;
+    }
+
+    private String passwordHash(String studentId) throws SQLException {
         try (var connection = database.open();
-             var statement = connection.prepareStatement("SELECT * FROM student WHERE student_id=?")) {
+             var statement = connection.prepareStatement("SELECT password_hash FROM student WHERE student_id=?")) {
             statement.setString(1, studentId);
             try (var result = statement.executeQuery()) {
-                if (!result.next() || !Passwords.verify(password, result.getString("password_hash"))) {
-                    throw new AppException(401, "학번 또는 비밀번호를 확인하세요.");
-                }
-                return readStudent(result, additionalMajors(connection, studentId));
+                return result.next() ? result.getString(1) : null;
             }
         }
     }

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import kr.ac.dju.timetable.config.Database;
 import kr.ac.dju.timetable.model.CourseSource;
 import kr.ac.dju.timetable.model.Department;
@@ -75,8 +76,14 @@ public final class CatalogDao {
             """;
 
     private final Database database;
+    private final AtomicLong revision = new AtomicLong();
 
     public CatalogDao(Database database) { this.database = database; }
+
+    /** Changes whenever an import may have changed the catalog, so copies of it know they are out of date. */
+    public long revision() { return revision.get(); }
+
+    void changed() { revision.incrementAndGet(); }
 
     public void seedIfEmpty(ServletContext context, Gson gson) throws Exception {
         try (Connection connection = database.open()) {

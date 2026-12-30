@@ -44,6 +44,8 @@ public final class CatalogImportDao {
                 } catch (SQLException | RuntimeException error) {
                     connection.rollback();
                     throw error;
+                } finally {
+                    catalog.changed();
                 }
             } finally {
                 CatalogDao.unlockCatalog(connection);
