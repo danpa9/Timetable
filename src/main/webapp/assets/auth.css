@@ -20,6 +20,7 @@
 .auth-login .auth-submit:hover:not(:disabled) { background: #e2eee9; }
 @media (max-width: 500px) { .auth-layout { margin-top: 30px; } .auth-card { padding: 25px 22px; } }
 .auth-school a { color: #5f6f69; }
+.auth-privacy { margin-top: 10px; }
 .privacy-summary { margin-top: 22px; padding: 13px 15px; border-radius: 7px; background: #f3f6f5; font-size: .8125rem; line-height: 1.65; color: #3f524d; }
 .privacy-summary p + p { margin-top: 7px; }
 .privacy-summary a, .privacy-card dd a, .privacy-card p:not(.auth-switch) a { color: var(--accent-text); }

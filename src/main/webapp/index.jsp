@@ -180,6 +180,7 @@
             <section>
                 <h3>의견을 마음껏 남겨 주세요</h3>
                 <p>원하는 기능, 디자인, 정보, 구성 등 무엇이든 <a href="requests.jsp">요청게시판</a>에 적어 주세요. 작성자는 익명으로 표시되고, 글은 본인과 관리자만 볼 수 있습니다.</p>
+                <p>이메일로 문의하기: <%@ include file="/WEB-INF/jspf/contact-email.jspf" %></p>
             </section>
         </div>
         <div class="dialog-actions guide-actions"><button type="button" class="button secondary" data-close-dialog>둘러보기</button><button type="button" class="button primary" id="guide-open-completed">이수상황표 등록</button></div>

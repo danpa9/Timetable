@@ -44,7 +44,7 @@
 
             <h2>확인·수정·삭제</h2>
             <p>학년, 전공, 비밀번호는 마이페이지에서 바꿀 수 있습니다. 이름을 고치거나 계정을 삭제하려면 로그인한 뒤 요청게시판에 남겨 주세요. 요청 글의 작성자는 번호로만 표시되지만, 이런 요청을 처리할 때는 운영자가 어떤 계정인지 확인합니다.</p>
-            <p>로그인할 수 없거나 다른 사람이 내 학번으로 가입했다면 <a href="mailto:hjy11729@gmail.com">hjy11729@gmail.com</a>으로 알려 주세요. 본인인지 확인한 뒤 처리합니다.</p>
+            <p>로그인할 수 없거나 다른 사람이 내 학번으로 가입했다면 <%@ include file="/WEB-INF/jspf/contact-email.jspf" %>으로 알려 주세요. 본인인지 확인한 뒤 처리합니다.</p>
 
             <p class="privacy-date">시행일: 2026년 12월 30일</p>
             <p class="auth-switch"><a href="${empty sessionScope.studentId ? 'register.jsp' : 'mypage.jsp'}">${empty sessionScope.studentId ? '회원가입으로 돌아가기' : '마이페이지로 돌아가기'}</a></p>
