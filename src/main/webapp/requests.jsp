@@ -23,7 +23,7 @@
 
         <form class="panel mypage-card" id="request-form" aria-labelledby="request-form-title" hidden>
             <h2 id="request-form-title">새 요청</h2>
-            <p class="subtle">원하는 기능, 디자인, 정보, 구성 등 무엇이든 마음껏 적어 주세요. 작성자는 익명으로 표시되고, 글은 본인과 관리자만 볼 수 있습니다.</p>
+            <p class="subtle">원하는 기능, 디자인, 정보, 구성 등 무엇이든 마음껏 적어 주세요.<br>작성자는 익명으로 표시되고, 글은 본인과 관리자만 볼 수 있습니다.</p>
             <p class="subtle request-contact">이메일로 문의하기: <%@ include file="/WEB-INF/jspf/contact-email.jspf" %></p>
             <label class="field-label" for="request-title">제목</label>
             <input class="text-input" id="request-title" maxlength="80" required autocomplete="off">
