@@ -269,6 +269,7 @@ public final class ApiServlet extends HttpServlet {
     private Object login(HttpServletRequest request, Student student) throws SQLException {
         request.changeSessionId();
         var session = request.getSession();
+        AuthFilter.beforeLogin(request, session, student.studentId());
         session.setAttribute("studentId", student.studentId());
         session.setAttribute("student", student);
         session.removeAttribute("csrfToken");

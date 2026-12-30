@@ -9,6 +9,7 @@ JSP와 MySQL을 사용하는 시간표 작성 프로젝트입니다. 학생이 �
    - `db/02_add_admin_role.sql`은 `student.role` 컬럼이 없는 DB에 실행합니다.
    - `03_add_timetable_events.sql` → `04_add_mentoring_count.sql` → `05_add_timetable_overlap.sql` → `06_add_catalog_metadata.sql` → `07_add_course_source_values.sql` → `08_add_catalog_reference_fields.sql` → `09_add_timetable_colors.sql` → `10_add_additional_majors.sql` → `11_add_timetable_memo.sql` → `12_add_student_requests.sql` → `13_add_visit_counts.sql`
 3. Tomcat에 `TIMETABLE_DB_URL`, `TIMETABLE_DB_USER`, `TIMETABLE_DB_PASSWORD`를 설정합니다. 예시 접속 주소는 `jdbc:mysql://localhost:3306/jsp_timetable`입니다. Eclipse에서 실행할 경우 Tomcat 실행 구성의 환경 변수로 설정할 수 있습니다.
+   - `TIMETABLE_UNCOUNTED_STUDENTS`에 학번을 쉼표로 구분해 넣으면, 그 학번으로 로그인한 접속은 총 방문에서 빠집니다. 접속 중과 총 계정에는 그대로 포함됩니다.
 4. Eclipse에서 기존 Maven 프로젝트로 가져와 Tomcat에 추가하거나, `mvn package`로 빌드해 `target`에 생성된 WAR를 배포합니다. Eclipse의 기본 프로젝트 주소는 `http://localhost:8080/Timetable/`입니다. WAR를 직접 배포하는 경우 컨텍스트 경로는 배포 설정에 따릅니다.
 5. 앱을 처음 실행하면 빈 개설 분반 테이블에 전공 강좌 42개를 등록합니다. 소속 테이블이 비어 있으면 전과목 엑셀에서 만든 초기 소속 목록을 등록합니다. 회원가입에서 단과대학과 학과·학부를 고르고, 전공이 있는 학부에서는 전공도 선택합니다. 소속이 비어 있는 기존 계정은 로그인 후 **소속 등록**에서 저장합니다.
 

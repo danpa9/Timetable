@@ -21,14 +21,16 @@ public final class AppBootstrap implements ServletContextListener {
         var context = event.getServletContext();
         Database database = null;
         try {
-            database = new Database(context);
+            Settings settings = new Settings(context);
+            database = new Database(settings);
             CatalogDao catalog = new CatalogDao(database);
             catalog.seedIfEmpty(context, Json.GSON);
             context.setAttribute(Database.class.getName(), database);
             context.setAttribute(StudentDao.class.getName(), new StudentDao(database));
             context.setAttribute(WorkspaceDao.class.getName(), new WorkspaceDao(database));
             context.setAttribute(RequestDao.class.getName(), new RequestDao(database));
-            context.setAttribute(VisitDao.class.getName(), new VisitDao(database));
+            context.setAttribute(VisitDao.class.getName(), new VisitDao(database,
+                    settings.get("TIMETABLE_UNCOUNTED_STUDENTS", "visits.uncounted", "")));
             context.setAttribute(VisitTracker.class.getName(), new VisitTracker(Clock.systemDefaultZone()));
             context.setAttribute(CatalogDao.class.getName(), catalog);
             context.setAttribute(CatalogImportDao.class.getName(), new CatalogImportDao(database, catalog));

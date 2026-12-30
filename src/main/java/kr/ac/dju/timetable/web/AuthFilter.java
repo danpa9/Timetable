@@ -22,7 +22,7 @@ import kr.ac.dju.timetable.service.VisitTracker;
 public final class AuthFilter implements Filter {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String VISIT = "visit";
-    private enum Visit { COUNTED, LOGGED_OUT }
+    private enum Visit { COUNTED, LOGGED_OUT, LEFT_OUT }
 
     public static String token(HttpSession session) {
         synchronized (session) {
@@ -40,12 +40,31 @@ public final class AuthFilter implements Filter {
     /** The login page shown after logging out is not a new visit. Logging in again is. */
     static void afterLogout(HttpSession session) { session.setAttribute(VISIT, Visit.LOGGED_OUT); }
 
+    /** Leaves the session out of the total when it logs in with a student number that is not counted. */
+    static void beforeLogin(HttpServletRequest request, HttpSession session, String studentId) {
+        var visits = (VisitDao) request.getServletContext().getAttribute(VisitDao.class.getName());
+        if (visits.counts(studentId)) return;
+        boolean counted;
+        synchronized (session) {
+            // A visit already made under another student number stays counted.
+            counted = session.getAttribute(VISIT) == Visit.COUNTED && session.getAttribute("studentId") == null;
+            session.setAttribute(VISIT, Visit.LEFT_OUT);
+        }
+        if (!counted) return;
+        try {
+            visits.remove();
+        } catch (SQLException error) {
+            request.getServletContext().log("Visit could not be left out", error);
+        }
+    }
+
     /** Counts each session once, from the first request that returns its cookie, so clients without cookies are left out. */
     private static void countVisit(HttpServletRequest request, HttpSession session, boolean authenticated) {
         Object previous;
         synchronized (session) {
             previous = session.getAttribute(VISIT);
-            if (session.isNew() || previous == Visit.COUNTED || previous == Visit.LOGGED_OUT && !authenticated) return;
+            if (session.isNew() || previous == Visit.COUNTED || previous == Visit.LEFT_OUT
+                    || previous == Visit.LOGGED_OUT && !authenticated) return;
             session.setAttribute(VISIT, Visit.COUNTED);
         }
         try {
