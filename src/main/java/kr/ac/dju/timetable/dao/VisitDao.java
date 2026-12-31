@@ -11,26 +11,18 @@ public final class VisitDao {
 
     public record Totals(long visits, long accounts) {}
 
-    /** @param uncounted student numbers left out of the total, separated by commas */
+    /** @param uncounted account IDs left out of the total, separated by commas */
     public VisitDao(Database database, String uncounted) {
         this.database = database;
         this.uncounted = Set.copyOf(List.of(uncounted.strip().split("[\\s,]+")));
     }
 
-    public boolean counts(String studentId) { return !uncounted.contains(studentId); }
-
-    public void add() throws SQLException {
+    /** Counts one login, unless the account is left out of the total. */
+    public void add(String studentId) throws SQLException {
+        if (uncounted.contains(studentId)) return;
         try (var connection = database.open();
              var statement = connection.prepareStatement("UPDATE visit_total SET visits=visits+1 WHERE total_id=1")) {
             if (statement.executeUpdate() != 1) throw new SQLException("Visit total is not initialized");
-        }
-    }
-
-    /** Takes back a visit that was counted before its student number was known. */
-    public void remove() throws SQLException {
-        try (var connection = database.open();
-             var statement = connection.prepareStatement("UPDATE visit_total SET visits=visits-1 WHERE total_id=1 AND visits>0")) {
-            statement.executeUpdate();
         }
     }
 

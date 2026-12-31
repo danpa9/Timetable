@@ -26,6 +26,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import kr.ac.dju.timetable.dao.CatalogDao;
 import kr.ac.dju.timetable.dao.StudentDao;
+import kr.ac.dju.timetable.dao.VisitDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao;
 import kr.ac.dju.timetable.dao.WorkspaceDao.EventTime;
 import kr.ac.dju.timetable.dao.WorkspaceDao.ManualEvent;
@@ -270,18 +271,26 @@ public final class ApiServlet extends HttpServlet {
     private Object login(HttpServletRequest request, Student student) throws SQLException {
         request.changeSessionId();
         var session = request.getSession();
-        AuthFilter.beforeLogin(request, session, student.studentId());
         session.setAttribute("studentId", student.studentId());
         session.setAttribute("student", student);
         session.removeAttribute("csrfToken");
+        countVisit(student.studentId());
         return sessionInfo(request);
+    }
+
+    private void countVisit(String studentId) {
+        try {
+            ((VisitDao) getServletContext().getAttribute(VisitDao.class.getName())).add(studentId);
+        } catch (SQLException error) {
+            // Counting must never keep anyone from logging in.
+            log("Visit could not be recorded", error);
+        }
     }
 
     private Object logout(HttpServletRequest request) {
         Object studentId = request.getSession().getAttribute("studentId");
         if (studentId != null) visits.left(studentId.toString());
         request.getSession().invalidate();
-        AuthFilter.afterLogout(request.getSession());
         return Map.of("ok", true);
     }
 

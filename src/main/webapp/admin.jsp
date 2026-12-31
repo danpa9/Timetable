@@ -21,7 +21,7 @@
         <div class="admin-title"><div><p class="admin-eyebrow">강좌 데이터 관리</p><h1>개설강좌 관리</h1><p class="admin-description">새 엑셀을 확인하고 전체 개설강좌에 반영합니다.</p></div><span class="admin-current-note" id="current-note" role="status">현재 강좌를 불러오는 중입니다.</span></div>
         <dl class="visit-stats" aria-label="이용 현황">
             <div title="최근 10분 안에 사이트를 사용한 계정 수입니다."><dt>접속 중</dt><dd id="active-count">—</dd></div>
-            <div title="로그인하지 않은 방문과 같은 사람의 재방문을 포함해, 접속할 때마다 더한 수입니다."><dt>총 방문</dt><dd id="visit-total">—</dd></div>
+            <div title="로그인할 때마다 더한 수입니다. 가입 직후의 자동 로그인과 같은 사람의 재로그인도 포함하고, 로그인하지 않은 접속은 세지 않습니다."><dt>총 방문</dt><dd id="visit-total">—</dd></div>
             <div title="등록된 전체 계정 수입니다."><dt>총 계정</dt><dd id="account-count">—</dd></div>
         </dl>
         <div class="admin-layout">
