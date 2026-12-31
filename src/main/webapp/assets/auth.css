@@ -4,6 +4,7 @@
 .auth-card { border: 1px solid #dfe7e3; border-radius: 10px; padding: 32px; background: #fff; box-shadow: 0 4px 20px #234d3d05; }
 .auth-card h1 { font-size: 1.5rem; letter-spacing: -.045em; font-weight: 700; }
 .auth-description { margin: 10px 0 26px; font-size: .875rem; line-height: 1.8; color: #83918c; }
+.auth-description .catalog-term { font-weight: 600; color: var(--accent-text); }
 .auth-card .field-label { margin-top: 17px; }
 .auth-card .text-input { height: 46px; }
 .auth-card select { background: white; }

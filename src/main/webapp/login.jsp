@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>로그인 · 대전시</title>
     <link rel="stylesheet" href="assets/timetable.css?v=brand-1">
-    <link rel="stylesheet" href="assets/auth.css?v=contact-1">
+    <link rel="stylesheet" href="assets/auth.css?v=term-1">
     <script type="module" src="assets/auth.js?v=my-page-1"></script>
 </head>
 <body class="auth-body auth-login">
@@ -16,7 +16,7 @@
         </div>
         <section class="auth-card" aria-labelledby="auth-title">
             <h1 id="auth-title">로그인</h1>
-            <p class="auth-description">아이디로 로그인하고 저장한 시간표를 이어서 만드세요.</p>
+            <p class="auth-description">아이디로 로그인하고 저장한 시간표를 이어서 만드세요.<br><%@ include file="/WEB-INF/jspf/catalog-term.jspf" %> 개설강좌가 등록되어 있습니다.</p>
             <form id="auth-form" data-mode="login">
                 <label class="field-label" for="student-id">아이디</label>
                 <input class="text-input" id="student-id" name="studentId" pattern="[A-Za-z0-9]+" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="아이디 입력" title="아이디는 영문과 숫자로 입력하세요.">

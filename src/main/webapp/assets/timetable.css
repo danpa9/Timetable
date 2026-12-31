@@ -151,6 +151,9 @@ button { border: 0; background: none; }
 .panel-heading h1, .panel-heading h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.04em; }
 .catalog-heading .manual-event-button { padding: 7px 10px; color: var(--accent-text); white-space: nowrap; }
 .heading-group { display: flex; align-items: center; gap: 9px; }
+.catalog-heading .heading-group { flex-wrap: wrap; gap: 2px 9px; }
+.catalog-heading h1 { white-space: nowrap; }
+.heading-group .catalog-term { color: var(--accent-text); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .count-badge { font-size: .75rem; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 3px 7px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .catalog-panel { --catalog-action-width: 36px; --catalog-identity-max-width: 238px; display: grid; grid-template-rows: 56px minmax(0, 1fr) 32px; }
 .catalog-heading { padding-block: 0; }
@@ -165,7 +168,7 @@ button { border: 0; background: none; }
 .course-table .pin-action, .course-table .pin-identity { position: sticky; z-index: 2; }
 .course-table .pin-action { left: 0; width: var(--catalog-action-width); }
 .course-table .pin-identity { left: var(--catalog-action-width); box-shadow: 1px 0 0 #dce6e4; }
-.course-table tbody tr { --course-row-background: #fff; background: var(--course-row-background); }
+.course-table tbody tr { cursor: pointer; --course-row-background: #fff; background: var(--course-row-background); }
 .course-table tbody .pin-action, .course-table tbody .pin-identity { background: var(--course-row-background); }
 .course-table tbody tr.cancelled { --course-row-background: #fafbfb; }
 .course-table tbody tr:hover, .course-table tbody tr:focus-within { --course-row-background: #f0f7f4; }
@@ -224,19 +227,29 @@ button { border: 0; background: none; }
 .week-cell.last-day { border-right: 0; }
 .day-layers { display: grid; grid-template-columns: repeat(var(--day-count), minmax(0, 1fr)); position: absolute; top: var(--week-header-height); bottom: 0; left: var(--row-label-width); right: 0; pointer-events: none; }
 .day-layer { position: relative; min-width: 0; }
-.class-block { position: absolute; pointer-events: auto; text-align: left; padding: 9px 7px; border: 1px solid #e1e4e5; border-left: 4px solid var(--course-color); border-radius: 6px; overflow: hidden; transition: box-shadow .15s; color: var(--course-ink); background-color: #fff; }
-.class-block.major-course strong { padding-inline-end: 13px; }
+.class-slot { position: absolute; pointer-events: auto; }
+.class-slot:hover { z-index: 5; }
+.class-slot.preview { pointer-events: none; z-index: 6; }
+.class-block { display: block; width: 100%; height: 100%; text-align: left; padding: 9px 7px; border: 1px solid #e1e4e5; border-left: 4px solid var(--course-color); border-radius: 6px; overflow: hidden; transition: box-shadow .15s; color: var(--course-ink); background-color: #fff; }
 /* The box is larger than the 13px icon so its tooltip is easy to reach. */
 .major-mark {
     position: absolute;
     top: 0;
-    right: 1px;
+    left: 4px;
     width: 21px;
     height: 21px;
     background-color: #b7bbbc;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 1 8l11 6 9-4.9V17h2V8L12 2zM5 12v4c0 2 3.1 4 7 4s7-2 7-4v-4l-7 3.8L5 12z'/%3E%3C/svg%3E") center / 13px no-repeat;
 }
-.class-block:hover { box-shadow: 0 2px 5px #334b4114; z-index: 5; }
+/* Short blocks have no free space above the name, so it starts after the icon. */
+.compact-periods .major-course strong { text-indent: 13px; }
+.class-remove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border-radius: 4px; background: #fff; color: #697d77; font-size: 16px; line-height: 1; opacity: 0; }
+.class-slot:hover .class-remove, .class-remove:focus-visible { opacity: 1; }
+.class-remove:hover { background: #f9e9e5; color: #9c422d; }
+.class-remove:focus-visible { outline-offset: -2px; }
+/* Without a mouse the button would be an invisible delete target; the course details offer removal there. */
+@media (hover: none) { .class-remove { display: none; } }
+:where(.class-slot:hover) .class-block { box-shadow: 0 2px 5px #334b4114; }
 .class-block strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: -.04em; }
 .class-block span { display: block; margin-top: 4px; font-size: 10px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .class-block.single-period { padding-top: 6px; padding-bottom: 4px; }
@@ -245,7 +258,7 @@ button { border: 0; background: none; }
 .compact-periods .class-block { padding: 2px 4px; }
 .compact-periods .class-block strong { line-height: 1.2; }
 .compact-periods .class-block span { margin-top: 1px; }
-.class-block.preview { opacity: .65; border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; pointer-events: none; z-index: 6; }
+.class-block.preview { opacity: .65; border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; }
 .class-block.conflicting { box-shadow: inset -2px 0 0 #c17968; }
 .empty-schedule { position: absolute; left: calc(var(--row-label-width) + 15px); right: 15px; top: 37%; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #a7b5b0; text-align: center; pointer-events: none; }
 .empty-schedule strong { font-size: .875rem; font-weight: 500; }
@@ -256,8 +269,8 @@ button { border: 0; background: none; }
     .week-container { --row-label-width: 38px; margin-inline: 10px; }
     .week-period { gap: 2px; font-size: .5625rem; }
     .class-block { padding-inline: 3px; }
-    .major-mark { width: 16px; height: 16px; top: 1px; right: 0; mask-size: 10px; }
-    .class-block.major-course strong { padding-inline-end: 10px; }
+    .major-mark { width: 16px; height: 16px; top: 1px; mask-size: 10px; }
+    .compact-periods .major-course strong { text-indent: 11px; }
     .class-block span { display: none; }
 }
 .empty-schedule > span:last-child { font-size: .8125rem; }
@@ -438,6 +451,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
     .app-header.timetable-header { min-height: 58px; }
     .app-main { padding-top: 9px; padding-bottom: 12px; gap: 9px; }
     .class-block { padding: 6px; }
+    .major-course.single-period strong { text-indent: 13px; }
     .class-block span { margin-top: 2px; }
     .class-block.single-period span { margin-top: 1px; }
 }
@@ -462,6 +476,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 
 @media (max-width: 600px) {
+    .heading-group .catalog-term { order: 1; flex-basis: 100%; }
     .filter-line { position: relative; }
     .filter-popup { position: static; }
     .filter-popup > .filter-menu, .filter-primary > .filter-popup:nth-last-child(-n+2) .filter-menu { inset-inline: 0 auto; }

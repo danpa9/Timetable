@@ -495,7 +495,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const details = [course.professor, course.manualId ? event.room : roomLabel(event.room)].filter(Boolean).join(" · ");
                 const description = [label, time, details, isMajor ? category : ""].filter(Boolean).join(", ");
                 const data = course.manualId ? `data-event-id="${escapeHtml(course.manualId)}"` : `data-key="${escapeHtml(keyOf(course))}"`;
-                html += `<button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" style="${style}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}${isMajor ? '<i class="major-mark" title="전공강좌"></i>' : ""}</button>`;
+                html += `<div class="class-slot ${preview ? "preview" : ""}" style="${style}"><button type="button" class="class-block ${length === 1 ? "single-period" : ""} ${preview ? "preview" : ""} ${event.lanes > 1 ? "conflicting" : ""} ${course.manualId ? "manual-event" : ""} ${isMajor ? "major-course" : ""}" ${data} title="${escapeHtml(description)}" aria-label="${escapeHtml(description)}"><strong>${escapeHtml(course.name)}</strong>${details ? `<span>${escapeHtml(details)}</span>` : ""}${isMajor ? '<i class="major-mark" title="전공강좌"></i>' : ""}</button>${preview ? "" : `<button type="button" class="class-remove" title="시간표에서 제거" aria-label="${escapeHtml(label)} 시간표에서 제거">×</button>`}</div>`;
             }
             html += "</div>";
         }
@@ -591,6 +591,10 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         if (existing) {
             confirmAction("분반 교체", course.name + " " + existing.section + "분반을 " + course.section + "분반으로 바꿀까요?", "교체", apply);
         } else apply();
+    }
+
+    async function removeManualEvent(eventId, id = state.activeId) {
+        if (await mutate("events/remove", { id, eventId }, id)) toast("일정을 시간표에서 제거했습니다.");
     }
 
     function openCourseDialog({ primary = "", footer = "" }) {
@@ -911,7 +915,8 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 inspectedCourseKey = key;
                 row.classList.add("inspected");
             }
-            if (button) showCourse(coursesByKey.get(key));
+            // Dragging to select text in a row also ends in a click.
+            if (button || !String(getSelection())) showCourse(coursesByKey.get(key));
         });
         byId("course-rows").addEventListener("mouseover", event => {
             const row = event.target.closest("tr[data-key]");
@@ -926,6 +931,13 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
             if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null);
         });
         byId("day-layers").addEventListener("click", event => {
+            const remove = event.target.closest(".class-remove");
+            if (remove) {
+                const block = remove.previousElementSibling;
+                if (block.dataset.eventId) removeManualEvent(block.dataset.eventId);
+                else chooseCourse(coursesByKey.get(block.dataset.key));
+                return;
+            }
             const button = event.target.closest("button[data-key], button[data-event-id]");
             if (!button) return;
             if (button.dataset.eventId) showManualEvent(currentTable().events.find(entry => entry.id === button.dataset.eventId));
@@ -1035,7 +1047,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
                 const manual = (currentTable().events || []).find(entry => entry.id === button.dataset.eventRemove);
                 if (!manual) return;
                 confirmAction("직접 일정 제거", "‘" + manual.name + "’ 일정을 시간표에서 제거할까요?", "제거", async () => {
-                    if (await mutate("events/remove", { id, eventId: manual.id }, id)) toast("일정을 시간표에서 제거했습니다.");
+                    await removeManualEvent(manual.id, id);
                 });
                 return;
             }

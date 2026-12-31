@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>대전시 · 대전대 전용 시간표</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=guide-1">
-    <script type="module" src="assets/timetable.js?v=completed-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=remove-1">
+    <script type="module" src="assets/timetable.js?v=remove-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -81,7 +81,7 @@
         <div class="workspace" id="workspace">
             <section class="catalog-panel panel" id="catalog-panel" aria-labelledby="catalog-title">
                 <div class="panel-heading catalog-heading">
-                    <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><span class="count-badge" id="catalog-count">0</span></div>
+                    <div class="heading-group"><h1 id="catalog-title">개설강좌</h1><%@ include file="/WEB-INF/jspf/catalog-term.jspf" %><span class="count-badge" id="catalog-count">0</span></div>
                     <button class="button secondary manual-event-button" id="new-manual-event" type="button" disabled><span aria-hidden="true">+</span>직접 일정 추가</button>
                 </div>
                 <div class="course-scroll" id="course-scroll" tabindex="0" aria-label="스크롤 가능한 개설강좌 목록">
