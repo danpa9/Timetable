@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>대전시 · 대전대 전용 시간표</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=remove-1">
-    <script type="module" src="assets/timetable.js?v=remove-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=free-1">
+    <script type="module" src="assets/timetable.js?v=free-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -71,9 +71,11 @@
                 <details class="filter-popup" id="building-filter"></details>
                 <details class="filter-popup" id="department-filter"></details>
                 <label class="toggle-label"><input id="hide-completed" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>이수 과목 제외</span></label>
-                <label class="toggle-label" title="이미 담은 과목과, 지금 시간표와 시간이 겹치는 강좌를 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>담은 강좌 제외</span></label>
+                <label class="toggle-label" title="이미 담은 과목을 다른 분반까지 숨깁니다."><input id="hide-selected" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>담은 강좌 제외</span></label>
+                <label class="toggle-label" title="지금 시간표의 과목이나 일정과 시간이 겹치는 강좌를 숨깁니다."><input id="hide-overlap" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>빈 시간 강좌만</span></label>
                 <label class="toggle-label"><input id="hide-other-departments" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>타 학과 과목 숨기기</span></label>
                 <label class="toggle-label"><input id="show-canceled" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span>폐강 강좌 표시</span></label>
+                <button class="button secondary show-addable" id="show-addable" type="button" title="이수·담은·시간이 겹치는·타 학과·폐강 강좌를 한 번에 숨깁니다. 검색어와 다른 필터는 그대로 둡니다.">담을 수 있는 강좌만 보기</button>
                 <button class="text-button filter-end-action" id="reset-filters" type="button">초기화</button>
             </div>
         </section>
@@ -167,7 +169,9 @@
                 <h3>이런 기능도 있습니다</h3>
                 <ul>
                     <li><strong>저장 필터</strong> 자주 쓰는 검색 조건을 저장하고 불러옵니다.</li>
-                    <li><strong>담은 강좌 제외</strong> 이미 담은 과목과, 지금 시간표와 시간이 겹치는 강좌를 목록에서 숨깁니다.</li>
+                    <li><strong>담은 강좌 제외</strong> 이미 담은 과목을 다른 분반까지 목록에서 숨깁니다.</li>
+                    <li><strong>빈 시간 강좌만</strong> 지금 시간표와 시간이 겹치는 강좌를 숨깁니다.</li>
+                    <li><strong>담을 수 있는 강좌만 보기</strong> 위 두 가지와 이수 과목, 타 학과, 폐강 강좌를 한 번에 숨깁니다.</li>
                     <li><strong>시간 겹침 허용</strong> 시간표의 ⋯ 메뉴에서 켜면 겹치는 강좌도 담을 수 있습니다.</li>
                     <li><strong>새 시간표</strong> 여러 개를 만들어 비교하고, 시간표마다 메모를 남깁니다.</li>
                     <li><strong>직접 일정 추가</strong> 아르바이트나 동아리 같은 일정도 넣을 수 있습니다.</li>

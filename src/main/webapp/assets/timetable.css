@@ -121,6 +121,7 @@ button { border: 0; background: none; }
 .filter-branch { padding-left: 12px; margin-left: 6px; border-left: 1px solid var(--border); }
 .filter-secondary { column-gap: 11px; }
 .filter-secondary .toggle-label, #reset-filters { min-height: 28px; padding: 3px 6px; }
+.show-addable { min-height: 28px; padding: 3px 9px; font-size: .8125rem; white-space: nowrap; color: var(--accent-text); }
 .toggle-label:has(input:disabled) { opacity: .55; cursor: not-allowed; }
 .toggle-label { display: inline-flex; gap: 8px; align-items: center; font-size: .8125rem; color: #5d6b6e; white-space: nowrap; cursor: pointer; position: relative; }
 .toggle-label input { position: absolute; width: 30px; height: 20px; opacity: 0; left: 0; margin: 0; }

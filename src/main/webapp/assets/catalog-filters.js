@@ -179,6 +179,7 @@ function mountSavedFilters(saved, initialName, snapshot, apply, persist) {
 export function createCatalogFilters(catalog, saved, { getStudent, onChange, persist, periodHours, freshLogin }) {
     const search = byId("search");
     const showCanceled = byId("show-canceled");
+    const hideSelected = byId("hide-selected");
     const hideOverlap = byId("hide-overlap");
     const hideCompleted = byId("hide-completed");
     const hideOtherDepartments = byId("hide-other-departments");
@@ -276,6 +277,7 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         const selectedGroups = [...groups.keys()].filter(id => !isFull(id));
         return {
             search: search.value,
+            hideSelected: hideSelected.checked,
             hideOverlap: hideOverlap.checked,
             showCanceled: showCanceled.checked,
             hideOtherDepartments: hideOtherDepartments.checked,
@@ -285,6 +287,8 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
 
     function restoreFilters(settings) {
         search.value = typeof settings?.search === "string" ? settings.search : "";
+        // Settings saved before the two switches were separated stored both as hideOverlap.
+        hideSelected.checked = settings?.hideSelected ?? settings?.hideOverlap ?? hideSelected.defaultChecked;
         hideOverlap.checked = settings?.hideOverlap ?? hideOverlap.defaultChecked;
         showCanceled.checked = settings?.showCanceled ?? showCanceled.defaultChecked;
         hideOtherDepartments.checked = settings?.hideOtherDepartments ?? hideOtherDepartments.defaultChecked;
@@ -464,9 +468,15 @@ export function createCatalogFilters(catalog, saved, { getStudent, onChange, per
         }
     });
     search.addEventListener("input", changed);
+    hideSelected.addEventListener("change", changed);
     hideOverlap.addEventListener("change", changed);
     showCanceled.addEventListener("change", changed);
     hideOtherDepartments.addEventListener("change", changed);
+    byId("show-addable").addEventListener("click", () => {
+        for (const input of [hideCompleted, hideSelected, hideOverlap, hideOtherDepartments]) input.checked = true;
+        showCanceled.checked = false;
+        changed();
+    });
     byId("reset-filters").addEventListener("click", () => {
         restoreFilters();
         hideCompleted.checked = hideCompleted.defaultChecked;

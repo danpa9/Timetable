@@ -1,4 +1,4 @@
-import { createCatalogFilters } from "./catalog-filters.js?v=year-1";
+import { createCatalogFilters } from "./catalog-filters.js?v=free-1";
 import { createAffiliationSelector } from "./affiliation.js?v=my-page-1";
 import { bindPanelDivider } from "./panel-divider.js?v=1";
 
@@ -295,6 +295,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     function filteredCourses(chosenCourses) {
         const matchesFilters = courseFilters?.matcher() ?? (() => true);
         const completed = new Set(state.completed);
+        const hideSelected = byId("hide-selected").checked;
         const hideOverlap = byId("hide-overlap").checked;
         const chosenCodes = new Set(chosenCourses.map(course => course.code));
         const occupied = new Set(hideOverlap ? [...chosenCourses, ...manualEvents()].flatMap(entry =>
@@ -302,8 +303,9 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         let results = catalog.filter(course => {
             if (!matchesFilters(course)) return false;
             if (state.hideCompleted && completed.has(course.code)) return false;
+            if (hideSelected && chosenCodes.has(course.code)) return false;
             if (!hideOverlap) return true;
-            return course.offered && !chosenCodes.has(course.code) && !course.meetings.some(meeting =>
+            return course.offered && !course.meetings.some(meeting =>
                 meeting.periods.some(period => occupied.has(meeting.day + ":" + period)));
         });
         if (nameSort) results = [...results].sort((a, b) => a.name.localeCompare(b.name, "ko") || a.section.localeCompare(b.section));
