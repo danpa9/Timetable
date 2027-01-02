@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>대전시 · 대전대 전용 시간표</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=start-1">
-    <script type="module" src="assets/timetable.js?v=start-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=scroll-2">
+    <script type="module" src="assets/timetable.js?v=scroll-2"></script>
 </head>
 <body>
     <header class="app-header timetable-header">

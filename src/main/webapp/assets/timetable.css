@@ -134,6 +134,8 @@ button { border: 0; background: none; }
 .text-button:hover { color: var(--accent); }
 .filters .text-button, .filters .toggle-label, .filters .subtle { color: inherit; }
 
+/* Not inherited, so dragging the divider does not restyle every course row. */
+@property --catalog-share { syntax: "<number>"; inherits: false; initial-value: .53; }
 .workspace {
     --divider-width: 16px;
     --catalog-share: .53;
@@ -159,7 +161,7 @@ button { border: 0; background: none; }
 .catalog-panel { --catalog-action-width: 36px; --catalog-identity-max-width: 238px; display: grid; grid-template-rows: 56px minmax(0, 1fr) 32px; }
 .catalog-heading { padding-block: 0; }
 .catalog-heading h1, .course-table { color: #000000; }
-.course-scroll { min-width: 0; overflow-x: scroll; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #9fb8b3 #edf3f2; }
+.course-scroll { contain: content; min-width: 0; overflow-x: scroll; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #9fb8b3 #edf3f2; }
 .course-table { width: max-content; border-collapse: separate; border-spacing: 0; font-size: .75rem; line-height: 1.25; }
 .course-table thead { position: sticky; top: 0; z-index: 4; }
 .course-table th { height: 31px; text-align: left; font-weight: 600; padding: 0 5px; border-top: 1px solid #e9eeee; border-bottom: 1px solid #e4eaea; background: #f7f9f9; white-space: nowrap; }

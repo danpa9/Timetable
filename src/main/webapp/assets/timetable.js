@@ -36,6 +36,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
     let nameSort = false;
     let inspectedCourseKey = "";
     let previewKey = null;
+    let catalogScrollTimer = null;
     let toastTimer;
     let pendingConfirm = null;
     let importRows = [];
@@ -922,8 +923,17 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         });
         byId("course-rows").addEventListener("mouseover", event => {
             const row = event.target.closest("tr[data-key]");
-            if (row && !row.contains(event.relatedTarget)) setPreview(coursesByKey.get(row.dataset.key));
+            if (row && !row.contains(event.relatedTarget) && !catalogScrollTimer) setPreview(coursesByKey.get(row.dataset.key));
         });
+        // Rows pass under a still pointer while scrolling, so the preview waits until the list stops.
+        byId("course-scroll").addEventListener("scroll", () => {
+            clearTimeout(catalogScrollTimer);
+            catalogScrollTimer = setTimeout(() => {
+                catalogScrollTimer = null;
+                const row = byId("course-rows").querySelector("tr[data-key]:hover");
+                if (row) setPreview(coursesByKey.get(row.dataset.key));
+            }, 120);
+        }, { passive: true });
         byId("course-rows").addEventListener("mouseleave", () => setPreview(null));
         byId("course-rows").addEventListener("focusin", event => {
             const row = event.target.closest("tr[data-key]");
