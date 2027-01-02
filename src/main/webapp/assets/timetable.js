@@ -1066,10 +1066,7 @@ import { bindPanelDivider } from "./panel-divider.js?v=1";
         byId("guide-dialog").addEventListener("close", () => {
             try { localStorage.setItem(guidePrefix + studentId, "1"); }
             catch (error) { /* The guide can still be opened from the header. */ }
-        });
-        byId("guide-open-completed").addEventListener("click", () => {
-            byId("guide-dialog").close();
-            byId("completed-dialog").showModal();
+            byId("guide-more").open = false;
         });
         byId("open-completed").addEventListener("click", () => byId("completed-dialog").showModal());
         byId("completed-dialog").addEventListener("close", () => {

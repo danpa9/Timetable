@@ -68,6 +68,9 @@ import { passwordProblem } from "./password-policy.js?v=my-page-1";
             const result = await response.json();
             if (!response.ok) {
                 if (registering && response.status === 409) document.getElementById("student-id").focus();
+                if (!registering && response.status === 401) {
+                    throw new Error("아이디 또는 비밀번호가 맞지 않습니다. 대전시에서 가입한 적이 없다면 회원가입을 먼저 해 주세요.");
+                }
                 throw new Error(result.message || "입력 내용을 확인하세요.");
             }
             try { sessionStorage.setItem("dju.timetable.login-pending", result.user.studentId); }

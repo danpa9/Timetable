@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203b3b">
     <title>대전시 · 대전대 전용 시간표</title>
-    <link rel="stylesheet" href="assets/timetable.css?v=free-1">
-    <script type="module" src="assets/timetable.js?v=free-1"></script>
+    <link rel="stylesheet" href="assets/timetable.css?v=start-1">
+    <script type="module" src="assets/timetable.js?v=start-1"></script>
 </head>
 <body>
     <header class="app-header timetable-header">
@@ -149,45 +149,57 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <dialog id="guide-dialog" class="dialog guide-dialog" aria-labelledby="guide-title">
-        <div class="dialog-heading"><div><h2 id="guide-title" tabindex="-1" autofocus>대전시를 시작하기 전에</h2><p class="subtle">대전대 전용 시간표, 이것만 알고 시작하세요. 위쪽 <strong>?</strong> 버튼으로 다시 볼 수 있습니다.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="이용 안내 닫기">×</button></div>
+        <div class="dialog-heading"><h2 id="guide-title" tabindex="-1" autofocus>시간표 만드는 방법</h2><button type="button" class="icon-button" data-close-dialog aria-label="이용 안내 닫기">×</button></div>
         <div class="guide-sections">
-            <section class="guide-first">
-                <h3>이미 들은 과목이 있다면 이수상황표를 등록하세요</h3>
-                <p>이미 이수한 과목이 강좌 목록에서 빠지고, 진로멘토링 횟수도 확인할 수 있습니다. <strong>아직 이수한 과목이 없는 신입생은 등록하지 않아도 됩니다.</strong></p>
-                <ol class="guide-path" aria-label="이수상황표 내려받는 순서"><li>대전대학교 포털</li><li>통합정보시스템</li><li>졸업자가진단</li><li>이수상황표</li><li>엑셀 버튼</li></ol>
-                <p>내려받은 파일을 <strong>이수상황표 등록</strong>에 올리면 됩니다.</p>
-            </section>
-            <section>
-                <h3>실제 수강신청이 아닙니다</h3>
-                <p>여기에 담아도 수강신청은 되지 않습니다. 강의 시간과 강의실은 바뀔 수 있으니 신청 전에 학교 시스템에서 확인하세요.</p>
-            </section>
-            <section>
-                <h3>찾는 과목이 안 보이나요?</h3>
-                <p>처음에는 다른 학과의 전공과 폐강 강좌가 숨겨져 있습니다. <strong>타 학과 과목 숨기기</strong>를 끄거나 <strong>폐강 강좌 표시</strong>를 켜 보세요.</p>
-            </section>
-            <section>
-                <h3>이런 기능도 있습니다</h3>
-                <ul>
-                    <li><strong>저장 필터</strong> 자주 쓰는 검색 조건을 저장하고 불러옵니다.</li>
-                    <li><strong>담은 강좌 제외</strong> 이미 담은 과목을 다른 분반까지 목록에서 숨깁니다.</li>
-                    <li><strong>빈 시간 강좌만</strong> 지금 시간표와 시간이 겹치는 강좌를 숨깁니다.</li>
-                    <li><strong>담을 수 있는 강좌만 보기</strong> 위 두 가지와 이수 과목, 타 학과, 폐강 강좌를 한 번에 숨깁니다.</li>
-                    <li><strong>시간 겹침 허용</strong> 시간표의 ⋯ 메뉴에서 켜면 겹치는 강좌도 담을 수 있습니다.</li>
-                    <li><strong>새 시간표</strong> 여러 개를 만들어 비교하고, 시간표마다 메모를 남깁니다.</li>
-                    <li><strong>직접 일정 추가</strong> 아르바이트나 동아리 같은 일정도 넣을 수 있습니다.</li>
-                </ul>
-            </section>
-            <section>
-                <h3>로그인할 때 알아 두세요</h3>
-                <p>비밀번호 찾기 기능이 아직 없으니 잊지 않게 주의하세요. 30분 동안 쓰지 않으면 자동으로 로그아웃되고, 위쪽 <strong>갱신</strong> 버튼으로 시간을 늘릴 수 있습니다.</p>
-            </section>
-            <section>
-                <h3>의견을 마음껏 남겨 주세요</h3>
-                <p>원하는 기능, 디자인, 정보, 구성 등 무엇이든 <a href="requests.jsp">요청게시판</a>에 적어 주세요.<br>작성자는 익명으로 표시되고, 글은 본인과 관리자만 볼 수 있습니다.</p>
-                <p>이메일로 문의하기: <%@ include file="/WEB-INF/jspf/contact-email.jspf" %></p>
-            </section>
+            <ol class="guide-steps">
+                <li>과목명이나 교수 이름으로 검색하세요.</li>
+                <li><strong>＋</strong>를 누르면 시간표에 담깁니다.</li>
+                <li>과목을 누르면 자세한 정보가 나옵니다.</li>
+            </ol>
+            <p><strong>실제 수강신청은 아닙니다.</strong> 신청은 학교 시스템에서 하세요.</p>
+            <p>찾는 과목이 안 보이면 <strong>타 학과 과목 숨기기</strong>를 꺼 보세요.</p>
+            <details class="guide-more" id="guide-more">
+                <summary>더 알아보기</summary>
+                <div class="guide-sections">
+                    <section>
+                        <h3>이미 들은 과목이 있다면 이수상황표를 등록하세요</h3>
+                        <p>이미 이수한 과목이 강좌 목록에서 빠지고, 진로멘토링 횟수도 확인할 수 있습니다. <strong>아직 이수한 과목이 없는 신입생은 등록하지 않아도 됩니다.</strong></p>
+                        <ol class="guide-path" aria-label="이수상황표 내려받는 순서"><li>대전대학교 포털</li><li>통합정보시스템</li><li>졸업자가진단</li><li>이수상황표</li><li>엑셀 버튼</li></ol>
+                        <p>내려받은 파일을 화면 위쪽의 <strong>이수상황표 등록</strong>에 올리면 됩니다.</p>
+                    </section>
+                    <section>
+                        <h3>신청 전에 학교 시스템에서 확인하세요</h3>
+                        <p>강의 시간과 강의실은 바뀔 수 있습니다.</p>
+                    </section>
+                    <section>
+                        <h3>찾는 과목이 안 보이나요?</h3>
+                        <p>처음에는 다른 학과의 전공과 폐강 강좌가 숨겨져 있습니다. <strong>타 학과 과목 숨기기</strong>를 끄거나 <strong>폐강 강좌 표시</strong>를 켜 보세요.</p>
+                    </section>
+                    <section>
+                        <h3>이런 기능도 있습니다</h3>
+                        <ul>
+                            <li><strong>저장 필터</strong> 자주 쓰는 검색 조건을 저장하고 불러옵니다.</li>
+                            <li><strong>담은 강좌 제외</strong> 이미 담은 과목을 다른 분반까지 목록에서 숨깁니다.</li>
+                            <li><strong>빈 시간 강좌만</strong> 지금 시간표와 시간이 겹치는 강좌를 숨깁니다.</li>
+                            <li><strong>담을 수 있는 강좌만 보기</strong> 위 두 가지와 이수 과목, 타 학과, 폐강 강좌를 한 번에 숨깁니다.</li>
+                            <li><strong>시간 겹침 허용</strong> 시간표의 ⋯ 메뉴에서 켜면 겹치는 강좌도 담을 수 있습니다.</li>
+                            <li><strong>새 시간표</strong> 여러 개를 만들어 비교하고, 시간표마다 메모를 남깁니다.</li>
+                            <li><strong>직접 일정 추가</strong> 아르바이트나 동아리 같은 일정도 넣을 수 있습니다.</li>
+                        </ul>
+                    </section>
+                    <section>
+                        <h3>로그인할 때 알아 두세요</h3>
+                        <p>비밀번호 찾기 기능이 아직 없으니 잊지 않게 주의하세요. 30분 동안 쓰지 않으면 자동으로 로그아웃되고, 위쪽 <strong>갱신</strong> 버튼으로 시간을 늘릴 수 있습니다.</p>
+                    </section>
+                    <section>
+                        <h3>의견을 마음껏 남겨 주세요</h3>
+                        <p>원하는 기능, 디자인, 정보, 구성 등 무엇이든 <a href="requests.jsp">요청게시판</a>에 적어 주세요.<br>작성자는 익명으로 표시되고, 글은 본인과 관리자만 볼 수 있습니다.</p>
+                        <p>이메일로 문의하기: <%@ include file="/WEB-INF/jspf/contact-email.jspf" %></p>
+                    </section>
+                </div>
+            </details>
         </div>
-        <div class="dialog-actions guide-actions"><button type="button" class="button secondary" data-close-dialog>둘러보기</button><button type="button" class="button primary" id="guide-open-completed">이수상황표 등록</button></div>
+        <div class="dialog-actions guide-actions"><button type="button" class="button primary" data-close-dialog>시작하기</button></div>
     </dialog>
 
     <dialog id="affiliation-dialog" class="dialog affiliation-dialog" aria-labelledby="affiliation-title">
