@@ -158,6 +158,7 @@
             </ol>
             <p><strong>실제 수강신청은 아닙니다.</strong> 신청은 학교 시스템에서 하세요.</p>
             <p>찾는 과목이 안 보이면 <strong>타 학과 과목 숨기기</strong>를 꺼 보세요.</p>
+            <p><strong>이수상황표</strong>를 등록하면 이미 들은 과목을 뺀 <strong>나만의 강좌 목록</strong>을 볼 수 있습니다. 등록 방법은 아래 더 알아보기에 있습니다.</p>
             <details class="guide-more" id="guide-more">
                 <summary>더 알아보기</summary>
                 <div class="guide-sections">
